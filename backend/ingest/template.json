@@ -1,0 +1,396 @@
+{
+ "sections": [
+  {
+   "title": "0. Avant de commencer",
+   "questions": [
+    {
+     "id": "email",
+     "heading": "Adresse e-mail",
+     "help": [],
+     "required": true
+    },
+    {
+     "id": "contraindications",
+     "heading": "Êtes-vous épileptique, enceinte ou sous traitement anti-psychotique ?",
+     "help": [
+      "Si oui, merci de nous contacter avant de remplir le présent",
+      "questionnaire."
+     ],
+     "required": true
+    }
+   ]
+  },
+  {
+   "title": "1. Informations générales",
+   "questions": [
+    {
+     "id": "nom",
+     "heading": "Prénom, NOM",
+     "help": [],
+     "required": true
+    },
+    {
+     "id": "naissance",
+     "heading": "Date de naissance",
+     "help": [],
+     "required": true
+    },
+    {
+     "id": "statut",
+     "heading": "Statut",
+     "help": [],
+     "required": true
+    },
+    {
+     "id": "enfants",
+     "heading": "Nombre d'enfants, âge le cas échéant",
+     "help": [],
+     "required": true
+    },
+    {
+     "id": "langue",
+     "heading": "Langue maternelle",
+     "help": [],
+     "required": true
+    },
+    {
+     "id": "croyances",
+     "heading": "Si vous en avez, quelles sont vos croyances religieuses, théologiques ou philosophiques?",
+     "help": [],
+     "required": true
+    },
+    {
+     "id": "drogues",
+     "heading": "Consommez-vous des drogues?",
+     "help": [
+      "Si oui, lesquelles?"
+     ],
+     "required": true
+    }
+   ]
+  },
+  {
+   "title": "2. Santé globale",
+   "questions": [
+    {
+     "id": "symptomes_physiques",
+     "heading": "Souffrez-vous de symptômes physiques?",
+     "help": [
+      "ATTENTION !",
+      "Il faut recenser TOUS les signes, sensations, pas uniquement les",
+      "maladies (avec diagnostic médical ou non).",
+      "Exemple: douleur à un bras, transit capricieux, acné, règles irrégulières, mal",
+      "de dos (à quel endroit ; cervicales, épaules, milieux du dos, lombaires,…),",
+      "douleurs aux articulations, fourmillements, toutes dépendances. Écrivez tout",
+      "en vous analysant physiquement, en écoutant attentivement votre corps et",
+      "votre corps uniquement.",
+      "Il y a aussi des douleurs et des maux que l'on oublie car on s'y est habitué...",
+      "Essayez de ne rien laisser au hasard."
+     ],
+     "required": true
+    },
+    {
+     "id": "diagnostics",
+     "heading": "Est-ce que les douleurs/maladies/symptômes cités précédemment font l'objet d'un diagnostique médical posé par un professionnel de santé?",
+     "help": [
+      "Si oui, merci de préciser la(les) date(s), et quels sont ces diagnostics."
+     ],
+     "required": true
+    },
+    {
+     "id": "traitements",
+     "heading": "Avez-vous un traitement en cours : médicaments, compléments alimentaires, thérapies,... ?",
+     "help": [],
+     "required": true
+    },
+    {
+     "id": "etat_emotionnel",
+     "heading": "État Émotionnel Général",
+     "help": [
+      "Pouvez-vous me décrire vos émotions habituelles au cours d'une journée",
+      "typique ? Savez-vous gérer vos émotions?"
+     ],
+     "required": true
+    },
+    {
+     "id": "humeur",
+     "heading": "Changements d'Humeur",
+     "help": [
+      "Avez-vous remarqué des changements dans votre humeur ou votre",
+      "comportement récemment qui vous semblent inhabituels ou préoccupants ?",
+      "Des humeurs fluctuantes?"
+     ],
+     "required": true
+    },
+    {
+     "id": "anxiete",
+     "heading": "Anxiété et Inquiétude",
+     "help": [
+      "À quelle fréquence vous sentez-vous anxieux ou inquiet ? Y a-t-il des",
+      "déclencheurs spécifiques qui exacerbent ces sentiments ?"
+     ],
+     "required": true
+    },
+    {
+     "id": "sommeil",
+     "heading": "Sommeil et Repos",
+     "help": [
+      "Comment qualifieriez-vous la qualité de votre sommeil ? Avez-vous des",
+      "difficultés à vous endormir, à rester endormi, ou vous réveillez-vous en vous",
+      "sentant reposé ?"
+     ],
+     "required": true
+    },
+    {
+     "id": "cognition",
+     "heading": "Cognition et Concentration",
+     "help": [
+      "Rencontrez-vous des difficultés à vous concentrer ou à rester concentré sur",
+      "des tâches à la maison ou au travail ?"
+     ],
+     "required": true
+    },
+    {
+     "id": "relations",
+     "heading": "Relations et Interaction Sociales",
+     "help": [
+      "Comment vous sentez-vous dans vos interactions avec les autres ? Avez-",
+      "vous noté un changement dans votre désir d'être social ou dans la manière",
+      "dont vous vous comportez dans les relations sociales ?"
+     ],
+     "required": true
+    },
+    {
+     "id": "pensees",
+     "heading": "Pensées et Comportements",
+     "help": [
+      "Avez-vous des pensées qui vous dérangent continuellement ou des",
+      "comportements que vous répétez et qui vous semblent hors de votre",
+      "contrôle ?"
+     ],
+     "required": true
+    },
+    {
+     "id": "profession",
+     "heading": "Profession et Hobbies",
+     "help": [
+      "Aimez-vous votre profession? Avez-vous des passions, des activités que",
+      "vous aimez particulièrement?"
+     ],
+     "required": true
+    },
+    {
+     "id": "sexualite",
+     "heading": "Sexualité",
+     "help": [
+      "Vous considérez-vous comme épanoui(e) sexuellement? Développez si",
+      "souhaité"
+     ],
+     "required": true
+    },
+    {
+     "id": "mediter",
+     "heading": "Savez-vous méditer?",
+     "help": [],
+     "required": true
+    }
+   ]
+  },
+  {
+   "title": "3. Construction de l'enfant",
+   "questions": [
+    {
+     "id": "pere",
+     "heading": "Décrivez votre père ou figure paternelle (oncle, grand-père,...) avec vos yeux d'enfant, puis vos yeux d'adulte.",
+     "help": [],
+     "required": true
+    },
+    {
+     "id": "mere",
+     "heading": "Décrivez votre mère ou figure maternelle (tante, grand-mère,...) avec vos yeux d'enfant, puis vos yeux d'adulte.",
+     "help": [],
+     "required": true
+    },
+    {
+     "id": "ancien_souvenir",
+     "heading": "Quel est votre plus ancien souvenir? Comment cela vous fait-il ressentir aujourd'hui?",
+     "help": [],
+     "required": true
+    },
+    {
+     "id": "impact_famille",
+     "heading": "Quel membre de votre famille a eu le plus grand impact sur vous pendant votre enfance? Pourquoi?",
+     "help": [],
+     "required": true
+    },
+    {
+     "id": "evenement",
+     "heading": "Y a-t-il eu un événement particulièrement marquant ou traumatisant dans votre enfance? Comment pensez-vous qu'il a influencé votre développement?",
+     "help": [],
+     "required": true
+    },
+    {
+     "id": "passe_temps",
+     "heading": "Quel était votre passe-temps ou intérêt préféré en tant qu'enfant? Cela influence-t-il encore votre vie aujourd'hui?",
+     "help": [],
+     "required": true
+    },
+    {
+     "id": "reves",
+     "heading": "Quel(s) étai(en)t votre (vos) rêve(s) d'enfant?",
+     "help": [],
+     "required": true
+    },
+    {
+     "id": "defis",
+     "heading": "Quels étaient certains des plus grands défis ou obstacles que vous avez rencontrés pendant votre enfance ou votre adolescence? Comment les avez-vous surmontés?",
+     "help": [],
+     "required": true
+    },
+    {
+     "id": "adultes",
+     "heading": "Comment les adultes qui s'occupaient de vous pouvaient-ils contribuer davantage à votre épanouissement en tant qu'enfant ?",
+     "help": [],
+     "required": true
+    },
+    {
+     "id": "frustrations",
+     "heading": "Décrivez vos principales frustrations lorsque vous étiez enfants",
+     "help": [],
+     "required": true
+    },
+    {
+     "id": "moi_enfant",
+     "heading": "Si vous pouviez parler à votre moi enfant ou adolescent, que lui diriez-vous?",
+     "help": [
+      "Développez au maximum s'il vous plait.",
+      "Quels étaient mes rêves et espoirs lorsque j'étais enfant ?",
+      "Quelles leçons ai-je apprises avec le temps que j'aurais aimé connaître plus",
+      "tôt ?",
+      "Quels obstacles ai-je surmontés dont je voudrais rassurer mon soi enfant ?",
+      "Y a-t-il des peurs spécifiques ou des inquiétudes que j'avais enfant",
+      "auxquelles je voudrais apporter du réconfort ?",
+      "Quels étaient mes centres d'intérêt et passions et comment ont-ils évolué ?",
+      "Si j'avais l'occasion, quels conseils donnerais-je à mon soi enfant pour",
+      "naviguer dans les défis de la vie ?",
+      "Quels moments de joie et de bonheur de mon enfance aimerais-je revivre ou",
+      "chérir davantage ?",
+      "Y a-t-il des erreurs ou des regrets que j'aimerais que mon soi enfant évite ?",
+      "Comment ma vision du monde a-t-elle changé depuis mon enfance ?",
+      "Quelles valeurs ou leçons importantes ai-je envie de transmettre à mon soi",
+      "enfant ?",
+      "Quelles expériences de mon enfance ont façonné la personne que je suis",
+      "devenue ?",
+      "Qu'est-ce que j'aurais voulu entendre plus souvent en tant qu'enfant ?",
+      "De quoi étais-je le plus fier et comment puis-je célébrer cela avec mon soi",
+      "enfant ?",
+      "Comment puis-je encourager mon soi enfant à accepter et à aimer qui il est ?",
+      "Qu'est-ce que j'aimerais dire à mon soi enfant concernant les relations",
+      "familiales et amicales ?"
+     ],
+     "required": true
+    },
+    {
+     "id": "transition",
+     "heading": "Quand avez-vous ressenti pour la première fois que vous passiez de l'enfance à l'adolescence, puis à l'âge adulte? Quels événements ou sensations ont marqué ces transitions pour vous?",
+     "help": [],
+     "required": true
+    }
+   ]
+  },
+  {
+   "title": "4. Vous, adulte",
+   "questions": [
+    {
+     "id": "desirs",
+     "heading": "Désirs Profonds",
+     "help": [
+      "- Qu'est-ce qui vous passionne vraiment dans la vie, quelque chose que",
+      "vous pourriez faire sans jamais vous fatiguer?",
+      "- Si vous aviez une journée entière sans aucune obligation, que choisiriez-",
+      "vous de faire?",
+      "- Y a-t-il un désir ou un rêve que vous avez mis de côté, peut-être par peur",
+      "ou par incertitude?"
+     ],
+     "required": true
+    },
+    {
+     "id": "peurs",
+     "heading": "Peurs et Blocages",
+     "help": [
+      "- Quelle est votre plus grande peur qui vous empêche d'avancer?",
+      "- Pouvez-vous identifier un moment précis de votre vie où cette peur a",
+      "commencé?",
+      "- Quelles seraient les conséquences si vous affrontiez directement cette",
+      "peur?"
+     ],
+     "required": true
+    },
+    {
+     "id": "soi",
+     "heading": "Réflexions sur le Soi",
+     "help": [
+      "- Si vous deviez vous décrire sans utiliser votre profession, vos réalisations",
+      "ou votre rôle social, qui seriez-vous?",
+      "- Comment vous percevez-vous par rapport à la façon dont les autres vous",
+      "perçoivent?"
+     ],
+     "required": true
+    },
+    {
+     "id": "connexions",
+     "heading": "Relations et Connexions",
+     "help": [
+      "- Pensez à une personne qui a eu un impact profond sur votre vie. Pourquoi",
+      "cette personne a-t-elle été si influente?",
+      "- Y a-t-il une relation dans votre vie que vous souhaiteriez améliorer ou",
+      "réparer? Pourquoi?",
+      "- Qu'est-ce qui, dans vos relations, vous donne le plus de joie ou de",
+      "satisfaction?"
+     ],
+     "required": true
+    },
+    {
+     "id": "valeurs",
+     "heading": "Valeurs et Croyances",
+     "help": [
+      "- Quelles sont les trois valeurs les plus importantes pour vous?",
+      "- Y a-t-il des croyances que vous avez remises en question récemment?",
+      "- Comment vos valeurs influencent-elles vos décisions au quotidien?"
+     ],
+     "required": true
+    },
+    {
+     "id": "24h",
+     "heading": "S'il vous restez 24 heures à vivre, que feriez-vous?",
+     "help": [],
+     "required": true
+    },
+    {
+     "id": "bonheur",
+     "heading": "Qu'est ce que le bonheur selon vous?",
+     "help": [],
+     "required": true
+    },
+    {
+     "id": "attentes",
+     "heading": "Qu'attendez-vous du protocole thérapeutique N.I.T.R.A. ?",
+     "help": [],
+     "required": true
+    },
+    {
+     "id": "ajout",
+     "heading": "Si vous souhaitez ajouter quelque chose qui n'a pas été vu dans les précédentes questions, vous pouvez le faire ci-dessous. Si non, vous pouvez valider le questionnaire.",
+     "help": [],
+     "required": false
+    },
+    {
+     "id": "pret",
+     "heading": "Etes-vous prêt à travailler sur vous, à abandonner vos conditionnements actuels?",
+     "help": [],
+     "required": true
+    }
+   ]
+  }
+ ]
+}

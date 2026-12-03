@@ -1,0 +1,70 @@
+{
+ "initial": {
+  "core": "Staying useful and on guard may have kept her world safe since age seven, so resting still feels dangerous (clinical hypothesis).",
+  "onset": "April 2026, two months after the merger",
+  "p1": "## I. Salient clinical data\nFather left in 1994 when she was seven. Mother often in bed. She made dinner that same evening. *(reported facts)*\n\n## II. Central-core hypothesis\nStaying useful and on guard may have kept her world safe. Resting now feels like leaving someone in danger. *(clinical hypothesis)*\n\n## X. Current maintenance loops\n**Waking at 3 a.m. → fatigue → fear of mistakes → checking → waking.** She names part of it herself: \"the more I check, the less I sleep.\"\n\n## XI. Resources\nHer sister Lucie, her partner Julien, and the choir she stopped two years ago.\n\n## XII. To verify\nWhether night waking continues a childhood habit of listening to her mother breathe. *(open)*",
+  "p3": "## What you lived through\nVery young, you learned to look after others before yourself.\n\n## What your system learned\nThat staying alert keeps everyone safe.\n\n## How it still acts today\nYou check, you wake, you get tired, and then you check more.\n\n## What could be repaired\nThe right to rest, and the singing that did you good.",
+  "nodes": [
+   ["night_waking","Symptom","Night waking","questionnaire","ReportedFact",["Archaic"],3,"Je me réveille presque toutes les nuits vers 3 heures","I wake up almost every night around 3 a.m."],
+   ["fatigue","Symptom","Fatigue","questionnaire","ReportedFact",["Archaic","Affective"],3,"Je suis fatiguée même après une nuit complète","I am tired even after a full night"],
+   ["jaw_tension","Symptom","Jaw tension","questionnaire","ReportedFact",["Archaic"],2,"Mâchoires serrées surtout le matin","Clenched jaws, mostly in the morning"],
+   ["rest_guilt","Emotion","Guilt when resting","questionnaire","ReportedFact",["Affective"],3,"Quand je me repose, je me sens coupable","When I rest, I feel guilty"],
+   ["fear_of_mistakes","Emotion","Fear of mistakes","questionnaire","ReportedFact",["Affective","Identity"],3,"J'ai peur de faire une erreur","I am afraid of making a mistake"],
+   ["contained_anger","Emotion","Contained anger","notes_intake","Uncertain",["Affective"],1,"La colère paraît présente mais non autorisée","Anger seems present but not allowed"],
+   ["if_i_let_go","Cognition","If I let go","questionnaire","ReportedFact",["Cognitive","Identity"],3,"si je lâche, tout s'écroule","if I let go, everything collapses"],
+   ["rest_is_danger","Cognition","Rest is danger","notes_intake","ReportedFact",["Archaic","Cognitive"],2,"Se reposer, c'est laisser quelqu'un en danger","Resting means leaving someone in danger"],
+   ["night_rumination","Cognition","Night rumination","questionnaire","ReportedFact",["Cognitive"],3,"Je repasse ma journée en boucle jusqu'au matin","I replay my day in a loop until morning"],
+   ["checking","Behaviour","Repeated checking","questionnaire","ReportedFact",["Cognitive"],3,"Je relis chaque mail quatre ou cinq fois avant de l'envoyer","I reread every email four or five times before sending it"],
+   ["saying_yes","Behaviour","Saying yes","questionnaire","ReportedFact",["Identity"],2,"Je dis oui avant d'avoir réfléchi","I say yes before I have thought about it"],
+   ["merger","Context","Work after merger","questionnaire","ReportedFact",["Cognitive"],2,"Depuis la fusion au travail, en février 2026","Since the merger at work, in February 2026"],
+   ["mother_calls","Context","Mother's calls","notes_intake","ReportedFact",["Affective","Symbolic"],2,"Appels quotidiens de la mère, toujours décrochés","Daily calls from the mother, always answered"],
+   ["choir","Resource","Choir","questionnaire","ReportedFact",["Symbolic","Affective"],1,"C'était le seul endroit où je ne pensais à rien","It was the only place where I thought about nothing"],
+   ["lucie","Resource","Sister Lucie","questionnaire","ReportedFact",["Affective"],2,"Avec ma soeur Lucie, je peux encore rire","With my sister Lucie, I can still laugh"],
+   ["julien","Resource","Partner Julien","notes_intake","ReportedFact",["Affective"],1,"Julien présenté comme soutien peu sollicité","Julien presented as a support she rarely calls on"],
+   ["father_left","LifeEvent","Father left","notes_intake","ReportedFact",["Archaic"],3,"Père parti en 1994","Father left in 1994","1994"],
+   ["choir_stopped","LifeEvent","Stopped the choir","notes_intake","ReportedFact",["Symbolic"],2,"2024 : arrêt de la chorale","2024: stopped the choir","2024"],
+   ["merger_event","LifeEvent","Company merger","notes_intake","ReportedFact",["Cognitive"],2,"Fusion de la mutuelle en février 2026","Merger of the company in February 2026","2026-02"]
+  ],
+  "links": [
+   ["night_waking","maintains","fatigue",3,"ReasonableInference"],["fatigue","triggers","fear_of_mistakes",2,"ReasonableInference"],
+   ["fear_of_mistakes","triggers","checking",3,"ReasonableInference"],["checking","maintains","night_waking",3,"ReportedFact"],
+   ["night_waking","triggers","night_rumination",3,"ReportedFact"],["night_rumination","maintains","night_waking",3,"ReasonableInference"],
+   ["if_i_let_go","maintains","checking",2,"ReasonableInference"],["rest_is_danger","maintains","rest_guilt",2,"ReasonableInference"],
+   ["rest_guilt","triggers","saying_yes",2,"ClinicalHypothesis"],["saying_yes","maintains","fatigue",2,"ReasonableInference"],
+   ["mother_calls","triggers","rest_guilt",2,"ClinicalHypothesis"],["merger","triggers","fear_of_mistakes",2,"ReportedFact"],
+   ["contained_anger","linkedTo","jaw_tension",1,"Uncertain"],["father_left","linkedTo","if_i_let_go",2,"ClinicalHypothesis"],
+   ["choir_stopped","linkedTo","choir",2,"ReportedFact"],["merger_event","linkedTo","merger",2,"ReportedFact"],
+   ["choir","supports","night_rumination",1,"ReasonableInference"],["julien","supports","fatigue",1,"ReasonableInference"],
+   ["lucie","supports","rest_guilt",2,"ReasonableInference"],["lucie","supports","fear_of_mistakes",1,"ClinicalHypothesis"]
+  ]
+ },
+ "session_02": {
+  "core": "Staying useful and on guard may have kept her world safe since age seven. Shame may sit under the guilt she feels when resting (clinical hypothesis).",
+  "p5": "## I. Central movement\nShe can now see the loop but says that seeing it does not stop it.\n\n## VIII. Level of change\nIntellectual insight, not yet a change in behaviour.",
+  "p4": "## III. Confirmed\nThe waking, fatigue, fear and checking loop.\n\n## V. New\nShame appears behind guilt. *(hypothesis)*\n\n## X. Resources\nJulien takes two mornings a week and nothing collapses.\n\n## XI. Core\nRefined, not replaced.",
+  "nodes": [
+   ["shame","Emotion","Shame","session_02","ReportedFact",["Affective","Identity"],2,"Dix-sept fois hier. J'ai eu honte en comptant.","Seventeen times yesterday. I felt ashamed counting."],
+   ["reprimand","LifeEvent","Blamed at work","session_02","ReportedFact",["Affective"],2,"Conflit avec la responsable le 19/10","Conflict with the manager on 19 October","2026-10"]
+  ],
+  "links": [["checking","triggers","shame",2,"ReportedFact"],["shame","maintains","checking",2,"ClinicalHypothesis"],["reprimand","triggers","fear_of_mistakes",2,"ReasonableInference"],["julien","supports","if_i_let_go",2,"ReasonableInference"]],
+  "node_changes": [["julien","strengthened",2,"He takes two mornings a week","Julien a fait les matins et rien ne s'est écroulé","Julien did the mornings and nothing collapsed"]],
+  "link_changes": [["julien","supports","fatigue","strengthened",2,"Two mornings a week taken over"]]
+ },
+ "session_03": {
+  "core": "Being on guard may still feel necessary, but she can now let go a little without collapse (clinical hypothesis, to be confirmed over time).",
+  "p5": "## I. Central movement\nAnger is said out loud, at someone, without collapse.\n\n## VIII. Level of change\nReal emotional contact and first signs of agency.",
+  "p4": "## V. New\nRecognised anger toward both parents.\n\n## IX. Loops still active\nThe checking loop is weaker. Waking remains before meetings.\n\n## X. Resources\nThe choir is active again and followed by better sleep.\n\n## XI. Core\nPartly revised; the improvement is recent.",
+  "nodes": [["expressed_anger","Emotion","Recognised anger","session_03","ReportedFact",["Affective","Identity"],2,"Je suis en colère. Contre elle, contre lui.","I am angry. At her, at him."]],
+  "links": [["choir","supports","night_waking",3,"ReasonableInference"],["expressed_anger","protectsAgainst","rest_guilt",1,"ClinicalHypothesis"]],
+  "node_changes": [
+   ["night_waking","weakened",2,"Two nights out of seven instead of five","Réveils à 3 heures : deux nuits sur sept","Waking at 3 a.m.: two nights out of seven"],
+   ["checking","weakened",2,"One rereading only","A envoyé ses mails après une seule relecture","Sent her emails after a single rereading"],
+   ["if_i_let_go","weakened",2,"Only half believed","reste crue « à moitié »","still believed \"half-way\""],
+   ["choir","strengthened",3,"Back two Thursdays in a row","Est retournée à la chorale deux jeudis de suite","Went back to the choir two Thursdays in a row"]
+  ],
+  "link_changes": [
+   ["checking","maintains","night_waking","weakened",1,"Fewer checks, better nights"],["fear_of_mistakes","triggers","checking","weakened",2,"Sends without rereading ten times"],
+   ["night_waking","maintains","fatigue","weakened",2,"Fewer wakings"],["choir","supports","night_rumination","strengthened",3,"Slept through after choir"]
+  ]
+ }
+}
