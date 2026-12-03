@@ -57,8 +57,9 @@ def main() -> None:
         shot("3_loop", 4)
         page.get_by_role("button", name="Show everything").click()
         page.locator(".insight").first.get_by_role("button", name="See it").click()
-        print("drawer opens:", page.locator(".drawer").count() == 1)
-        page.locator(".drawer button").click()
+        print("drawer opens with statements:", page.locator(".drawer .st").count() > 0)
+        page.screenshot(path=str(OUT / "8_drawer.png"))
+        page.locator(".drawer .dh button").click()
 
         # The wrong file must give a clear message, not a crash.
         page.set_input_files("input[type=file]", str(ROOT / "data/participant_01/session_02.md"))
@@ -76,6 +77,7 @@ def main() -> None:
         shot("5_participant_after", 5)
         page.get_by_role("button", name="How it works").click()
         page.wait_for_selector(".steps li")
+        page.locator("summary", has_text="LO4").click()
         shot("6_how_after")
         page.get_by_role("button", name="Participant", exact=True).click()
         page.get_by_role("button", name="2D").click()

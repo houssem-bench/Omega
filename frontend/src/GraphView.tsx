@@ -266,7 +266,7 @@ export default function GraphView({ graph, mode, hidden, path, showDiff, onSelec
   }
 
   const paintLink2D = (l: any, ctx: CanvasRenderingContext2D, scale: number) => {
-    if (l.relation === 'hub' || l.inferred || scale < 0.9) return
+    if (l.relation === 'hub' || l.inferred || scale < 0.4) return
     ctx.font = `${Math.max(2.4, 8 / scale)}px ${FONT}`
     ctx.textAlign = 'center'
     ctx.fillStyle = focus && !isPath(l) ? '#d9d5ea' : '#77719a'
