@@ -6,10 +6,13 @@ Date : 26/10/2026 (patiente fictive)
 - Réveils à 3 heures toujours présents, cinq nuits sur sept.
 - A noté dans un carnet ses vérifications : « Dix-sept fois hier. J'ai eu honte en comptant. »
 - A dit à Julien qu'elle dormait mal. Il a proposé de gérer les matins de Tom deux jours par semaine, elle a accepté.
+- Raconte une hospitalisation à trois ans, une semaine sans sa mère : « Je revois la porte qui se ferme. »
 - Conflit avec la responsable le 19/10 : un dossier rendu en retard, reproche fait devant l'équipe.
 
 ## Phrases exactes
 - « Quand elle m'a reprise, j'avais sept ans. »
+- « Quand mes parents se sont séparés, j'ai eu peur que ma mère parte aussi. »
+- « C'est cette peur qui m'angoisse encore, et quand je suis angoissée, je ne dors pas. »
 - « Je vois bien la boucle maintenant, mais la voir ne l'arrête pas. »
 - « Julien a fait les matins et rien ne s'est écroulé. C'est presque vexant. »
 

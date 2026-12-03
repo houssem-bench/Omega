@@ -1,0 +1,17 @@
+{
+ "id": "participant_01",
+ "name": "Mathilde CORVAIN",
+ "age": 39,
+ "code": "ID: OH-00001",
+ "practitioner": {
+  "name": "Dr. Inès Valmont",
+  "role": "Psychiatrist",
+  "initials": "IV"
+ },
+ "fictional": true,
+ "dates": {
+  "initial": "2026-10-05",
+  "session_02": "2026-10-26",
+  "session_03": "2026-11-23"
+ }
+}

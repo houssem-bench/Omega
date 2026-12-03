@@ -4,67 +4,783 @@
   "onset": "April 2026, two months after the merger",
   "p1": "## I. Salient clinical data\nFather left in 1994 when she was seven. Mother often in bed. She made dinner that same evening. *(reported facts)*\n\n## II. Central-core hypothesis\nStaying useful and on guard may have kept her world safe. Resting now feels like leaving someone in danger. *(clinical hypothesis)*\n\n## X. Current maintenance loops\n**Waking at 3 a.m. → fatigue → fear of mistakes → checking → waking.** She names part of it herself: \"the more I check, the less I sleep.\"\n\n## XI. Resources\nHer sister Lucie, her partner Julien, and the choir she stopped two years ago.\n\n## XII. To verify\nWhether night waking continues a childhood habit of listening to her mother breathe. *(open)*",
   "p3": "## What you lived through\nVery young, you learned to look after others before yourself.\n\n## What your system learned\nThat staying alert keeps everyone safe.\n\n## How it still acts today\nYou check, you wake, you get tired, and then you check more.\n\n## What could be repaired\nThe right to rest, and the singing that did you good.",
-  "nodes": [
-   ["night_waking","Symptom","Night waking","questionnaire","ReportedFact",["Archaic"],3,"Je me réveille presque toutes les nuits vers 3 heures","I wake up almost every night around 3 a.m."],
-   ["fatigue","Symptom","Fatigue","questionnaire","ReportedFact",["Archaic","Affective"],3,"Je suis fatiguée même après une nuit complète","I am tired even after a full night"],
-   ["jaw_tension","Symptom","Jaw tension","questionnaire","ReportedFact",["Archaic"],2,"Mâchoires serrées surtout le matin","Clenched jaws, mostly in the morning"],
-   ["rest_guilt","Emotion","Guilt when resting","questionnaire","ReportedFact",["Affective"],3,"Quand je me repose, je me sens coupable","When I rest, I feel guilty"],
-   ["fear_of_mistakes","Emotion","Fear of mistakes","questionnaire","ReportedFact",["Affective","Identity"],3,"J'ai peur de faire une erreur","I am afraid of making a mistake"],
-   ["contained_anger","Emotion","Contained anger","notes_intake","Uncertain",["Affective"],1,"La colère paraît présente mais non autorisée","Anger seems present but not allowed"],
-   ["if_i_let_go","Cognition","If I let go","questionnaire","ReportedFact",["Cognitive","Identity"],3,"si je lâche, tout s'écroule","if I let go, everything collapses"],
-   ["rest_is_danger","Cognition","Rest is danger","notes_intake","ReportedFact",["Archaic","Cognitive"],2,"Se reposer, c'est laisser quelqu'un en danger","Resting means leaving someone in danger"],
-   ["night_rumination","Cognition","Night rumination","questionnaire","ReportedFact",["Cognitive"],3,"Je repasse ma journée en boucle jusqu'au matin","I replay my day in a loop until morning"],
-   ["checking","Behaviour","Repeated checking","questionnaire","ReportedFact",["Cognitive"],3,"Je relis chaque mail quatre ou cinq fois avant de l'envoyer","I reread every email four or five times before sending it"],
-   ["saying_yes","Behaviour","Saying yes","questionnaire","ReportedFact",["Identity"],2,"Je dis oui avant d'avoir réfléchi","I say yes before I have thought about it"],
-   ["merger","Context","Work after merger","questionnaire","ReportedFact",["Cognitive"],2,"Depuis la fusion au travail, en février 2026","Since the merger at work, in February 2026"],
-   ["mother_calls","Context","Mother's calls","notes_intake","ReportedFact",["Affective","Symbolic"],2,"Appels quotidiens de la mère, toujours décrochés","Daily calls from the mother, always answered"],
-   ["choir","Resource","Choir","questionnaire","ReportedFact",["Symbolic","Affective"],1,"C'était le seul endroit où je ne pensais à rien","It was the only place where I thought about nothing"],
-   ["lucie","Resource","Sister Lucie","questionnaire","ReportedFact",["Affective"],2,"Avec ma soeur Lucie, je peux encore rire","With my sister Lucie, I can still laugh"],
-   ["julien","Resource","Partner Julien","notes_intake","ReportedFact",["Affective"],1,"Julien présenté comme soutien peu sollicité","Julien presented as a support she rarely calls on"],
-   ["father_left","LifeEvent","Father left","notes_intake","ReportedFact",["Archaic"],3,"Père parti en 1994","Father left in 1994","1994"],
-   ["choir_stopped","LifeEvent","Stopped the choir","notes_intake","ReportedFact",["Symbolic"],2,"2024 : arrêt de la chorale","2024: stopped the choir","2024"],
-   ["merger_event","LifeEvent","Company merger","notes_intake","ReportedFact",["Cognitive"],2,"Fusion de la mutuelle en février 2026","Merger of the company in February 2026","2026-02"]
-  ],
-  "links": [
-   ["night_waking","maintains","fatigue",3,"ReasonableInference"],["fatigue","triggers","fear_of_mistakes",2,"ReasonableInference"],
-   ["fear_of_mistakes","triggers","checking",3,"ReasonableInference"],["checking","maintains","night_waking",3,"ReportedFact"],
-   ["night_waking","triggers","night_rumination",3,"ReportedFact"],["night_rumination","maintains","night_waking",3,"ReasonableInference"],
-   ["if_i_let_go","maintains","checking",2,"ReasonableInference"],["rest_is_danger","maintains","rest_guilt",2,"ReasonableInference"],
-   ["rest_guilt","triggers","saying_yes",2,"ClinicalHypothesis"],["saying_yes","maintains","fatigue",2,"ReasonableInference"],
-   ["mother_calls","triggers","rest_guilt",2,"ClinicalHypothesis"],["merger","triggers","fear_of_mistakes",2,"ReportedFact"],
-   ["contained_anger","linkedTo","jaw_tension",1,"Uncertain"],["father_left","linkedTo","if_i_let_go",2,"ClinicalHypothesis"],
-   ["choir_stopped","linkedTo","choir",2,"ReportedFact"],["merger_event","linkedTo","merger",2,"ReportedFact"],
-   ["choir","supports","night_rumination",1,"ReasonableInference"],["julien","supports","fatigue",1,"ReasonableInference"],
-   ["lucie","supports","rest_guilt",2,"ReasonableInference"],["lucie","supports","fear_of_mistakes",1,"ClinicalHypothesis"]
+  "entities": {
+   "parents_separation": "Parents' separation",
+   "listening_at_door": "Listening to mother breathe",
+   "choir_stopped": "Stopped the choir",
+   "merger": "Company merger",
+   "first_salary": "First salary",
+   "family_change": "Family change",
+   "fear_of_failing": "Fear of failing everyone",
+   "keeping_watch": "Keeping watch",
+   "work_pressure": "Work pressure",
+   "poor_sleep": "Poor sleep",
+   "fatigue": "Fatigue",
+   "anxiety": "Anxiety",
+   "checking": "Repeated checking",
+   "rumination": "Night rumination",
+   "if_i_let_go": "If I let go",
+   "rest_is_danger": "Rest is danger",
+   "rest_guilt": "Guilt when resting",
+   "saying_yes": "Saying yes",
+   "mother_bond": "Bond with mother",
+   "jaw_tension": "Jaw tension",
+   "bruxism": "Bruxism (dentist)",
+   "contained_anger": "Contained anger",
+   "fewer_friends": "Seeing friends less",
+   "choir": "Choir",
+   "lucie": "Sister Lucie",
+   "julien": "Partner Julien"
+  },
+  "statements": [
+   [
+    "notes_intake",
+    "practitioner",
+    "ReportedFact",
+    "Père parti en 1994, la patiente a sept ans",
+    "Father left in 1994, she is seven",
+    [
+     "parents_separation type Event",
+     "parents_separation ageAtEvent 7"
+    ]
+   ],
+   [
+    "questionnaire",
+    "participant",
+    "ReportedFact",
+    "Le soir même j'ai préparé le dîner pour ma mère et ma soeur",
+    "That very evening I made dinner for my mother and my sister",
+    [
+     "family_change type SocialImpact",
+     "family_change polarity burden"
+    ]
+   ],
+   [
+    "questionnaire",
+    "extraction",
+    "ReasonableInference",
+    "Le soir même j'ai préparé le dîner pour ma mère et ma soeur",
+    "That very evening I made dinner for my mother and my sister",
+    [
+     "parents_separation ledTo family_change"
+    ]
+   ],
+   [
+    "questionnaire",
+    "participant",
+    "ReportedFact",
+    "Ma plus grande peur est d'être celle qui fait tout tomber",
+    "My greatest fear is being the one who makes everything fall",
+    [
+     "fear_of_failing type Feeling",
+     "fear_of_failing polarity burden"
+    ]
+   ],
+   [
+    "questionnaire",
+    "extraction",
+    "ReasonableInference",
+    "Ma plus grande peur est d'être celle qui fait tout tomber",
+    "My greatest fear is being the one who makes everything fall",
+    [
+     "fear_of_failing intensity severe"
+    ]
+   ],
+   [
+    "questionnaire",
+    "participant",
+    "ReportedFact",
+    "Elle a commencé quand mon père est parti",
+    "It began when my father left",
+    [
+     "parents_separation ledTo fear_of_failing"
+    ]
+   ],
+   [
+    "questionnaire",
+    "extraction",
+    "ReasonableInference",
+    "J'ai peur de faire une erreur et qu'on découvre que je ne suis pas à la hauteur",
+    "I am afraid of making a mistake and being found out as not good enough",
+    [
+     "fear_of_failing causes anxiety",
+     "anxiety intensity moderate"
+    ]
+   ],
+   [
+    "questionnaire",
+    "participant",
+    "ReportedFact",
+    "J'ai cinq ans, je suis dans le couloir et j'écoute si maman respire",
+    "I am five, in the corridor, listening whether mum is breathing",
+    [
+     "listening_at_door type Event",
+     "listening_at_door ageAtEvent 5"
+    ]
+   ],
+   [
+    "notes_intake",
+    "practitioner",
+    "ClinicalHypothesis",
+    "L'hypervigilance nocturne pourrait prolonger l'écoute de la respiration maternelle",
+    "Being on guard at night could prolong listening to the mother's breathing",
+    [
+     "keeping_watch type CopingStrategy",
+     "keeping_watch polarity burden",
+     "listening_at_door ledTo keeping_watch",
+     "keeping_watch causes poor_sleep"
+    ]
+   ],
+   [
+    "notes_intake",
+    "practitioner",
+    "ReportedFact",
+    "2024 : arrêt de la chorale",
+    "2024: stopped the choir",
+    [
+     "choir_stopped type Event"
+    ]
+   ],
+   [
+    "notes_intake",
+    "extraction",
+    "ReasonableInference",
+    "2024 : arrêt de la chorale",
+    "2024: stopped the choir",
+    [
+     "choir_stopped ageAtEvent 37"
+    ]
+   ],
+   [
+    "notes_intake",
+    "practitioner",
+    "ReportedFact",
+    "Fusion de la mutuelle en février 2026",
+    "Company merger in February 2026",
+    [
+     "merger type Event"
+    ]
+   ],
+   [
+    "notes_intake",
+    "extraction",
+    "ReasonableInference",
+    "Fusion de la mutuelle en février 2026",
+    "Company merger in February 2026",
+    [
+     "merger ageAtEvent 38"
+    ]
+   ],
+   [
+    "questionnaire",
+    "participant",
+    "ReportedFact",
+    "Je me suis sentie adulte à mon premier salaire",
+    "I felt like an adult with my first salary",
+    [
+     "first_salary type Event"
+    ]
+   ],
+   [
+    "notes_intake",
+    "practitioner",
+    "ReportedFact",
+    "nouvelle responsable, charge de travail accrue",
+    "new manager, heavier workload",
+    [
+     "work_pressure type SocialContext",
+     "work_pressure polarity burden"
+    ]
+   ],
+   [
+    "notes_intake",
+    "extraction",
+    "ReasonableInference",
+    "nouvelle responsable, charge de travail accrue",
+    "new manager, heavier workload",
+    [
+     "merger ledTo work_pressure"
+    ]
+   ],
+   [
+    "questionnaire",
+    "participant",
+    "ReportedFact",
+    "C'est pire avant une réunion ou quand ma mère appelle",
+    "It is worse before a meeting or when my mother calls",
+    [
+     "work_pressure causes anxiety",
+     "mother_bond causes anxiety"
+    ]
+   ],
+   [
+    "questionnaire",
+    "participant",
+    "ReportedFact",
+    "je me réveille presque toutes les nuits vers 3 heures",
+    "I wake up almost every night around 3 a.m.",
+    [
+     "poor_sleep type BodyState",
+     "poor_sleep frequency often",
+     "poor_sleep polarity burden"
+    ]
+   ],
+   [
+    "questionnaire",
+    "participant",
+    "ReportedFact",
+    "Je ne me sens pas reposée",
+    "I do not feel rested",
+    [
+     "poor_sleep quality poor"
+    ]
+   ],
+   [
+    "questionnaire",
+    "extraction",
+    "ReasonableInference",
+    "Je ne me sens pas reposée",
+    "I do not feel rested",
+    [
+     "poor_sleep intensity moderate",
+     "poor_sleep causes fatigue"
+    ]
+   ],
+   [
+    "questionnaire",
+    "participant",
+    "ReportedFact",
+    "Je suis fatiguée même après une nuit complète",
+    "I am tired even after a full night",
+    [
+     "fatigue type BodySymptom",
+     "fatigue polarity burden"
+    ]
+   ],
+   [
+    "questionnaire",
+    "extraction",
+    "ReasonableInference",
+    "Le soir je suis vide",
+    "In the evening I am empty",
+    [
+     "fatigue intensity moderate"
+    ]
+   ],
+   [
+    "questionnaire",
+    "extraction",
+    "ReasonableInference",
+    "Je perds le fil en fin de journée, alors je vérifie encore plus",
+    "I lose the thread late in the day, so I check even more",
+    [
+     "fatigue causes anxiety",
+     "anxiety causes checking"
+    ]
+   ],
+   [
+    "questionnaire",
+    "participant",
+    "ReportedFact",
+    "Presque tous les jours",
+    "Almost every day",
+    [
+     "anxiety type Feeling",
+     "anxiety frequency often",
+     "anxiety polarity burden"
+    ]
+   ],
+   [
+    "questionnaire",
+    "participant",
+    "ReportedFact",
+    "Je relis chaque mail quatre ou cinq fois avant de l'envoyer",
+    "I reread every email four or five times before sending it",
+    [
+     "checking type CopingStrategy",
+     "checking frequency often",
+     "checking polarity burden"
+    ]
+   ],
+   [
+    "questionnaire",
+    "extraction",
+    "ReasonableInference",
+    "Je sais que c'est trop, mais je ne peux pas m'en empêcher",
+    "I know it is too much, but I cannot help it",
+    [
+     "checking intensity moderate"
+    ]
+   ],
+   [
+    "notes_intake",
+    "participant",
+    "ReportedFact",
+    "Plus je dors mal, plus je vérifie, et plus je vérifie, moins je dors",
+    "The worse I sleep, the more I check, and the more I check, the less I sleep",
+    [
+     "checking causes poor_sleep",
+     "poor_sleep causes checking"
+    ]
+   ],
+   [
+    "questionnaire",
+    "participant",
+    "ReportedFact",
+    "Je repasse ma journée en boucle jusqu'au matin",
+    "I replay my day in a loop until morning",
+    [
+     "rumination type Thought",
+     "rumination polarity burden"
+    ]
+   ],
+   [
+    "questionnaire",
+    "extraction",
+    "ReasonableInference",
+    "Je repasse ma journée en boucle jusqu'au matin",
+    "I replay my day in a loop until morning",
+    [
+     "rumination causes poor_sleep"
+    ]
+   ],
+   [
+    "questionnaire",
+    "participant",
+    "ReportedFact",
+    "si je lâche, tout s'écroule",
+    "if I let go, everything collapses",
+    [
+     "if_i_let_go type Belief",
+     "if_i_let_go polarity burden"
+    ]
+   ],
+   [
+    "questionnaire",
+    "extraction",
+    "ReasonableInference",
+    "si je lâche, tout s'écroule",
+    "if I let go, everything collapses",
+    [
+     "if_i_let_go causes checking"
+    ]
+   ],
+   [
+    "notes_intake",
+    "participant",
+    "ReportedFact",
+    "Se reposer, c'est laisser quelqu'un en danger",
+    "Resting means leaving someone in danger",
+    [
+     "rest_is_danger type Belief",
+     "rest_is_danger polarity burden"
+    ]
+   ],
+   [
+    "notes_intake",
+    "extraction",
+    "ReasonableInference",
+    "Se reposer, c'est laisser quelqu'un en danger",
+    "Resting means leaving someone in danger",
+    [
+     "rest_is_danger causes rest_guilt"
+    ]
+   ],
+   [
+    "questionnaire",
+    "participant",
+    "ReportedFact",
+    "Quand je me repose, je me sens coupable",
+    "When I rest, I feel guilty",
+    [
+     "rest_guilt type Feeling",
+     "rest_guilt polarity burden"
+    ]
+   ],
+   [
+    "questionnaire",
+    "participant",
+    "ReportedFact",
+    "Je dis oui avant d'avoir réfléchi",
+    "I say yes before I have thought",
+    [
+     "saying_yes type CopingStrategy",
+     "saying_yes polarity burden"
+    ]
+   ],
+   [
+    "notes_intake",
+    "extraction",
+    "ClinicalHypothesis",
+    "Dit vouloir se reposer, mais a pris trois dossiers de plus ce mois-ci",
+    "Says she wants rest, but took three more files this month",
+    [
+     "rest_guilt causes saying_yes",
+     "saying_yes causes fatigue"
+    ]
+   ],
+   [
+    "questionnaire",
+    "participant",
+    "ReportedFact",
+    "elle m'appelle encore comme si j'étais son infirmière",
+    "she still calls me as if I were her nurse",
+    [
+     "mother_bond type Relationship",
+     "mother_bond polarity burden"
+    ]
+   ],
+   [
+    "questionnaire",
+    "extraction",
+    "ClinicalHypothesis",
+    "elle m'appelle encore comme si j'étais son infirmière",
+    "she still calls me as if I were her nurse",
+    [
+     "family_change causes mother_bond"
+    ]
+   ],
+   [
+    "questionnaire",
+    "participant",
+    "ReportedFact",
+    "Mâchoires serrées surtout le matin",
+    "Clenched jaws, mostly in the morning",
+    [
+     "jaw_tension type BodySymptom",
+     "jaw_tension polarity burden"
+    ]
+   ],
+   [
+    "notes_intake",
+    "extraction",
+    "ClinicalHypothesis",
+    "Mâchoires contractées, souffle court quand elle évoque sa mère",
+    "Clenched jaws, short breath when she mentions her mother",
+    [
+     "anxiety causes jaw_tension"
+    ]
+   ],
+   [
+    "questionnaire",
+    "participant",
+    "ReportedFact",
+    "Le dentiste a constaté un bruxisme en mai 2026",
+    "The dentist found bruxism in May 2026",
+    [
+     "bruxism type MedicalCondition",
+     "bruxism polarity burden"
+    ]
+   ],
+   [
+    "questionnaire",
+    "extraction",
+    "ReasonableInference",
+    "Le dentiste a constaté un bruxisme en mai 2026",
+    "The dentist found bruxism in May 2026",
+    [
+     "bruxism causes jaw_tension"
+    ]
+   ],
+   [
+    "notes_intake",
+    "practitioner",
+    "Uncertain",
+    "La colère paraît présente mais non autorisée",
+    "Anger seems present but not allowed",
+    [
+     "contained_anger type Feeling",
+     "contained_anger polarity neutral"
+    ]
+   ],
+   [
+    "questionnaire",
+    "participant",
+    "ReportedFact",
+    "Je vois moins mes amies, je n'ai plus l'énergie",
+    "I see my friends less, I have no energy left",
+    [
+     "fewer_friends type SocialImpact",
+     "fewer_friends polarity burden",
+     "fatigue causes fewer_friends"
+    ]
+   ],
+   [
+    "questionnaire",
+    "participant",
+    "ReportedFact",
+    "C'était le seul endroit où je ne pensais à rien",
+    "It was the only place where I thought about nothing",
+    [
+     "choir type SocialContext",
+     "choir polarity resource"
+    ]
+   ],
+   [
+    "questionnaire",
+    "extraction",
+    "ReasonableInference",
+    "C'était le seul endroit où je ne pensais à rien",
+    "It was the only place where I thought about nothing",
+    [
+     "choir eases rumination"
+    ]
+   ],
+   [
+    "questionnaire",
+    "participant",
+    "ReportedFact",
+    "Je chantais dans une chorale, j'ai arrêté il y a deux ans",
+    "I sang in a choir, I stopped two years ago",
+    [
+     "choir frequency rarely"
+    ]
+   ],
+   [
+    "questionnaire",
+    "participant",
+    "ReportedFact",
+    "Avec ma soeur Lucie, je peux encore rire",
+    "With my sister Lucie, I can still laugh",
+    [
+     "lucie type Relationship",
+     "lucie polarity resource"
+    ]
+   ],
+   [
+    "questionnaire",
+    "extraction",
+    "ReasonableInference",
+    "Avec ma soeur Lucie, je peux encore rire",
+    "With my sister Lucie, I can still laugh",
+    [
+     "lucie eases anxiety",
+     "lucie eases fewer_friends"
+    ]
+   ],
+   [
+    "notes_intake",
+    "practitioner",
+    "ReportedFact",
+    "Julien présenté comme soutien peu sollicité",
+    "Julien presented as a support she rarely calls on",
+    [
+     "julien type Relationship",
+     "julien polarity resource",
+     "julien frequency rarely"
+    ]
+   ],
+   [
+    "questionnaire",
+    "extraction",
+    "ClinicalHypothesis",
+    "Mon compagnon Julien est patient",
+    "My partner Julien is patient",
+    [
+     "julien eases fatigue"
+    ]
+   ]
   ]
  },
  "session_02": {
   "core": "Staying useful and on guard may have kept her world safe since age seven. Shame may sit under the guilt she feels when resting (clinical hypothesis).",
   "p5": "## I. Central movement\nShe can now see the loop but says that seeing it does not stop it.\n\n## VIII. Level of change\nIntellectual insight, not yet a change in behaviour.",
-  "p4": "## III. Confirmed\nThe waking, fatigue, fear and checking loop.\n\n## V. New\nShame appears behind guilt. *(hypothesis)*\n\n## X. Resources\nJulien takes two mornings a week and nothing collapses.\n\n## XI. Core\nRefined, not replaced.",
-  "nodes": [
-   ["shame","Emotion","Shame","session_02","ReportedFact",["Affective","Identity"],2,"Dix-sept fois hier. J'ai eu honte en comptant.","Seventeen times yesterday. I felt ashamed counting."],
-   ["reprimand","LifeEvent","Blamed at work","session_02","ReportedFact",["Affective"],2,"Conflit avec la responsable le 19/10","Conflict with the manager on 19 October","2026-10"]
-  ],
-  "links": [["checking","triggers","shame",2,"ReportedFact"],["shame","maintains","checking",2,"ClinicalHypothesis"],["reprimand","triggers","fear_of_mistakes",2,"ReasonableInference"],["julien","supports","if_i_let_go",2,"ReasonableInference"]],
-  "node_changes": [["julien","strengthened",2,"He takes two mornings a week","Julien a fait les matins et rien ne s'est écroulé","Julien did the mornings and nothing collapsed"]],
-  "link_changes": [["julien","supports","fatigue","strengthened",2,"Two mornings a week taken over"]]
+  "p4": "## III. Confirmed\nThe poor sleep, fatigue, anxiety and checking loop.\n\n## V. New\nFear of abandonment, dated by her to her parents' separation, feeds the anxiety that keeps her awake. Shame appears behind guilt. *(hypothesis)*\n\n## X. Resources\nJulien takes two mornings a week and nothing collapses.\n\n## XI. Core\nRefined, not replaced.",
+  "entities": {
+   "hospital_stay": "Hospital stay",
+   "work_blame": "Blamed at work",
+   "fear_of_abandonment": "Fear of abandonment",
+   "shame": "Shame"
+  },
+  "statements": [
+   [
+    "session_02",
+    "practitioner",
+    "ReportedFact",
+    "Raconte une hospitalisation à trois ans, une semaine sans sa mère",
+    "Tells of a hospital stay at three, a week without her mother",
+    [
+     "hospital_stay type Event",
+     "hospital_stay ageAtEvent 3"
+    ]
+   ],
+   [
+    "session_02",
+    "participant",
+    "ReportedFact",
+    "Quand mes parents se sont séparés, j'ai eu peur que ma mère parte aussi",
+    "When my parents separated, I was afraid my mother would leave too",
+    [
+     "fear_of_abandonment type Feeling",
+     "fear_of_abandonment polarity burden",
+     "parents_separation ledTo fear_of_abandonment"
+    ]
+   ],
+   [
+    "session_02",
+    "extraction",
+    "ReasonableInference",
+    "Quand mes parents se sont séparés, j'ai eu peur que ma mère parte aussi",
+    "When my parents separated, I was afraid my mother would leave too",
+    [
+     "fear_of_abandonment intensity severe"
+    ]
+   ],
+   [
+    "session_02",
+    "participant",
+    "ReportedFact",
+    "C'est cette peur qui m'angoisse encore, et quand je suis angoissée, je ne dors pas",
+    "It is this fear that still makes me anxious, and when I am anxious, I do not sleep",
+    [
+     "fear_of_abandonment causes anxiety",
+     "anxiety causes poor_sleep"
+    ]
+   ],
+   [
+    "session_02",
+    "practitioner",
+    "ReportedFact",
+    "Conflit avec la responsable le 19/10",
+    "Conflict with the manager on 19 October",
+    [
+     "work_blame type Event"
+    ]
+   ],
+   [
+    "session_02",
+    "extraction",
+    "ReasonableInference",
+    "Conflit avec la responsable le 19/10",
+    "Conflict with the manager on 19 October",
+    [
+     "work_blame ageAtEvent 39"
+    ]
+   ],
+   [
+    "session_02",
+    "participant",
+    "ReportedFact",
+    "Dix-sept fois hier. J'ai eu honte en comptant.",
+    "Seventeen times yesterday. I felt ashamed counting.",
+    [
+     "shame type Feeling",
+     "shame polarity burden",
+     "checking causes shame"
+    ]
+   ],
+   [
+    "session_02",
+    "practitioner",
+    "ClinicalHypothesis",
+    "La honte apparaît, jusque-là cachée par la culpabilité",
+    "Shame appears, until now hidden by guilt",
+    [
+     "shame causes checking"
+    ]
+   ],
+   [
+    "session_02",
+    "practitioner",
+    "ReportedFact",
+    "Il a proposé de gérer les matins de Tom deux jours par semaine, elle a accepté",
+    "He offered to handle Tom's mornings two days a week, she accepted",
+    [
+     "julien frequency sometimes"
+    ]
+   ],
+   [
+    "session_02",
+    "extraction",
+    "ReasonableInference",
+    "Il a proposé de gérer les matins de Tom deux jours par semaine, elle a accepté",
+    "He offered to handle Tom's mornings two days a week, she accepted",
+    [
+     "julien eases fatigue"
+    ]
+   ],
+   [
+    "session_02",
+    "extraction",
+    "ReasonableInference",
+    "Julien a fait les matins et rien ne s'est écroulé",
+    "Julien did the mornings and nothing collapsed",
+    [
+     "julien eases if_i_let_go"
+    ]
+   ]
+  ]
  },
  "session_03": {
   "core": "Being on guard may still feel necessary, but she can now let go a little without collapse (clinical hypothesis, to be confirmed over time).",
   "p5": "## I. Central movement\nAnger is said out loud, at someone, without collapse.\n\n## VIII. Level of change\nReal emotional contact and first signs of agency.",
   "p4": "## V. New\nRecognised anger toward both parents.\n\n## IX. Loops still active\nThe checking loop is weaker. Waking remains before meetings.\n\n## X. Resources\nThe choir is active again and followed by better sleep.\n\n## XI. Core\nPartly revised; the improvement is recent.",
-  "nodes": [["expressed_anger","Emotion","Recognised anger","session_03","ReportedFact",["Affective","Identity"],2,"Je suis en colère. Contre elle, contre lui.","I am angry. At her, at him."]],
-  "links": [["choir","supports","night_waking",3,"ReasonableInference"],["expressed_anger","protectsAgainst","rest_guilt",1,"ClinicalHypothesis"]],
-  "node_changes": [
-   ["night_waking","weakened",2,"Two nights out of seven instead of five","Réveils à 3 heures : deux nuits sur sept","Waking at 3 a.m.: two nights out of seven"],
-   ["checking","weakened",2,"One rereading only","A envoyé ses mails après une seule relecture","Sent her emails after a single rereading"],
-   ["if_i_let_go","weakened",2,"Only half believed","reste crue « à moitié »","still believed \"half-way\""],
-   ["choir","strengthened",3,"Back two Thursdays in a row","Est retournée à la chorale deux jeudis de suite","Went back to the choir two Thursdays in a row"]
-  ],
-  "link_changes": [
-   ["checking","maintains","night_waking","weakened",1,"Fewer checks, better nights"],["fear_of_mistakes","triggers","checking","weakened",2,"Sends without rereading ten times"],
-   ["night_waking","maintains","fatigue","weakened",2,"Fewer wakings"],["choir","supports","night_rumination","strengthened",3,"Slept through after choir"]
+  "entities": {
+   "recognised_anger": "Recognised anger"
+  },
+  "statements": [
+   [
+    "session_03",
+    "practitioner",
+    "ReportedFact",
+    "Réveils à 3 heures : deux nuits sur sept",
+    "Waking at 3 a.m.: two nights out of seven",
+    [
+     "poor_sleep frequency sometimes"
+    ]
+   ],
+   [
+    "session_03",
+    "extraction",
+    "ReasonableInference",
+    "Après la chorale j'ai dormi d'une traite",
+    "After choir I slept straight through",
+    [
+     "poor_sleep quality fair",
+     "choir eases poor_sleep"
+    ]
+   ],
+   [
+    "session_03",
+    "practitioner",
+    "ReportedFact",
+    "A envoyé ses mails après une seule relecture pendant une semaine",
+    "Sent her emails after a single rereading for a week",
+    [
+     "checking frequency sometimes"
+    ]
+   ],
+   [
+    "session_03",
+    "practitioner",
+    "ReportedFact",
+    "Est retournée à la chorale deux jeudis de suite",
+    "Went back to the choir two Thursdays in a row",
+    [
+     "choir frequency sometimes"
+    ]
+   ],
+   [
+    "session_03",
+    "participant",
+    "ReportedFact",
+    "En chantant, j'ai senti mon ventre se desserrer",
+    "While singing, I felt my stomach loosen",
+    [
+     "choir type HealthBehaviour"
+    ]
+   ],
+   [
+    "session_03",
+    "participant",
+    "ReportedFact",
+    "Je suis en colère. Contre elle, contre lui.",
+    "I am angry. At her, at him.",
+    [
+     "recognised_anger type Feeling",
+     "recognised_anger polarity neutral"
+    ]
+   ]
   ]
  }
 }
