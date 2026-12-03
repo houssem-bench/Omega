@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Markdown from 'react-markdown'
-import { api, Carto, COLORS, day, Graph, LEGEND, Participant, ParticipantVersion, SESSION_NAME, StreamEvent } from './api'
+import { api } from './api'
 import GraphView from './GraphView'
 import HowItWorks, { Badge } from './HowItWorks'
 import Icon from './Icon'
 import { DiffBox, Drawer, Gauge, Insight } from './Panels'
+import { Carto, day, EVENT_COLOUR, Graph, Person, PersonVersion, SESSION_NAME, StreamEvent, when } from './types'
 
 const NAV = [
   ['home', 'Dashboard'], ['user', 'Participants'], ['pulse', 'Monitoring'], ['book', 'Knowledge'],
@@ -16,14 +17,14 @@ type Row = { step: string; chars?: number; badge?: string; ms?: number; done: bo
 
 export default function App() {
   const [tab, setTab] = useState<'participant' | 'how'>('participant')
-  const [p, setP] = useState<Participant | null>(null)
+  const [p, setP] = useState<Person | null>(null)
   const [session, setSession] = useState('')
   const [graph, setGraph] = useState<Graph | null>(null)
   const [carto, setCarto] = useState<Carto | null>(null)
-  const [pv, setPv] = useState<ParticipantVersion | null>(null)
+  const [pv, setPv] = useState<PersonVersion | null>(null)
   const [err, setErr] = useState('')
   const [mode, setMode] = useState<'2d' | '3d'>('3d')
-  const [hidden, setHidden] = useState<Set<string>>(new Set(['LifeEvent']))
+  const [hidden, setHidden] = useState<Set<string>>(new Set())
   const [picked, setPicked] = useState<string | null>(null)
   const [path, setPath] = useState<string[]>([])
   const [loopAt, setLoopAt] = useState(0)
@@ -35,8 +36,8 @@ export default function App() {
 
   const refresh = useCallback(async (want?: string) => {
     try {
-      const who = await api.participant()
-      const version = await api.participantVersion()
+      const who = await api.person()
+      const version = await api.personVersion()
       setP(who)
       setPv(version)
       setSession(want ?? who.sessions[who.sessions.length - 1])
@@ -70,10 +71,10 @@ export default function App() {
     setDiffOpen(s !== 'initial')
   }
 
-  function toggle(category: string) {
+  function toggle(key: string) {
     setHidden((old) => {
       const next = new Set(old)
-      if (!next.delete(category)) next.add(category)
+      if (!next.delete(key)) next.add(key)
       return next
     })
   }
@@ -125,6 +126,7 @@ export default function App() {
   const loops = graph.analysis.loops
   const loop = loops[loopAt]
   const unused = graph.analysis.under_used
+  const recent = p.events.filter((e) => e.age !== null).slice(-3).reverse()
   const central = graph.analysis.central
   const body = text === 'expert' ? carto.cartography : text === 'reading' ? carto.reading : pv?.text
   const bodyBadge = text === 'expert' ? carto.badges['P1 cartography'] ?? carto.badges['P4 cartography update']
@@ -192,11 +194,11 @@ export default function App() {
                   <h3>Timeline</h3>
                   <ul>
                     {p.events.map((e) => (
-                      <li key={e.id}><i style={{ background: COLORS.LifeEvent }} /><b>{e.label}</b><small>{e.date}</small></li>
+                      <li key={e.id}><i style={{ background: EVENT_COLOUR }} /><b>{e.label}</b><small>{when(e)}</small></li>
                     ))}
                     {p.sessions.map((s) => (
                       <li key={s}>
-                        <i style={{ background: COLORS.Symptom }} />
+                        <i style={{ background: '#3a1196' }} />
                         <button className={s === shown ? 'link on' : 'link'} onClick={() => choose(s)}>{SESSION_NAME[s]}</button>
                         <small>{day(p.dates[s])} &bull; index {p.index[s]?.value}</small>
                       </li>
@@ -217,12 +219,16 @@ export default function App() {
                   </div>
                 </div>
                 <div className="legend">
-                  {LEGEND.map(([c, t]) => (
-                    <button key={c} className={hidden.has(c) ? 'off' : ''} title="Show or hide" onClick={() => toggle(c)}>
-                      <i style={{ background: COLORS[c] }} />{t}
+                  {[...graph.schema.axes.map((x) => [x.id, x.name, x.colour]), ['Event', 'Events', EVENT_COLOUR]].map(([key, t, colour]) => (
+                    <button key={key} className={hidden.has(key) ? 'off' : ''} title="Show or hide" onClick={() => toggle(key)}>
+                      <i style={{ background: colour }} />{t}
                     </button>
                   ))}
-                  <span className="hollow"><i />Hollow = hypothesis or uncertain</span>
+                  <button className={hidden.has('Inferred') ? 'off' : ''} title="Show or hide" onClick={() => toggle('Inferred')}>
+                    <u />Inferred
+                  </button>
+                  <span className="key"><i className="ring" />Resource</span>
+                  <span className="key"><i className="faded" />Faded = hypothesis or uncertain</span>
                 </div>
                 <div className={diffOpen && graph.diff ? "stage withdiff" : "stage"}>
                   <GraphView graph={graph} mode={mode} hidden={hidden} path={path} showDiff={diffOpen} onSelect={setPicked} onNo3D={no3D} />
@@ -236,16 +242,16 @@ export default function App() {
                 <div className="insights">
                   <h3>Automatic insights</h3>
                   <div className="three">
-                    <Insight icon="star" color="#4a1fa8" title="Central node" action="See it" disabled={!central}
-                      onClick={() => central && setPicked(central.node)}
-                      body={central ? `${label(central.node)} is the most central node, linked to ${central.neighbours} others.` : 'Not available'} />
+                    <Insight icon="star" color="#4a1fa8" title="Central item" action="See it" disabled={!central}
+                      onClick={() => central && setPicked(central.item)}
+                      body={central ? `${label(central.item)} is the most central item, linked to ${central.neighbours} others by causes.` : 'Not available'} />
                     <Insight icon="loop" color="#e0359b" action="Show it" disabled={!loop}
                       title={`Critical loop detected${loops.length > 1 ? ` (${loopAt + 1}/${loops.length})` : ''}`}
                       onClick={() => loop && setPath(loop.nodes)} next={loops.length > 1 ? nextLoop : undefined}
                       body={loop ? [...loop.nodes, loop.nodes[0]].map(label).join(' → ') : 'No maintenance loop found.'} />
                     <Insight icon="leaf" color="#3f9d45" title="Under-used resource" action="See it" disabled={!unused.length}
                       onClick={() => unused.length && setPicked(unused[0])}
-                      body={unused.length ? `${unused.map(label).join(' and ')}: supports at most one node.` : 'None: every resource supports at least two nodes.'} />
+                      body={unused.length ? `${unused.map(label).join(' and ')}: eases at most one item.` : 'None: every resource eases at least two items.'} />
                   </div>
                 </div>
               </section>
@@ -272,10 +278,10 @@ export default function App() {
             <section className="card strip">
               <h3>Recent events impacting the cartography</h3>
               <div className="events">
-                {[...p.events].reverse().slice(0, 3).map((e, i) => (
+                {recent.map((e, i) => (
                   <div className="event" key={e.id}>
                     <span style={{ color: EVENT_COLORS[i], background: EVENT_COLORS[i] + '1c' }}><Icon n="cal" s={16} /></span>
-                    <div><b>{e.label}</b><small>{e.date}</small></div>
+                    <div><b>{e.label}</b><small>{when(e)}</small></div>
                   </div>
                 ))}
                 <input ref={file} type="file" accept=".md,.txt" hidden onChange={(e) => {

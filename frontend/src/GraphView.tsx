@@ -3,14 +3,15 @@ import ForceGraph2D from 'react-force-graph-2d'
 import ForceGraph3D from 'react-force-graph-3d'
 import * as THREE from 'three'
 import SpriteText from 'three-spritetext'
-import { COLORS, Graph, RELATION_NAME, unsure } from './api'
+import { colourOf, Graph, RELATION_NAME, STATUS_NAME, unsure } from './types'
 
-// The participant sits in the middle, as in the mockup. Drawing only: it is not in the ontology.
+// The participant sits in the middle, as in the mockup. Drawing only: these lines are not statements.
 const HUB = '__participant'
+const HUB_COLOUR = '#2b0a78'
+const INFERRED = '#8a63e6'
 const FONT = '"Plus Jakarta Sans Variable", sans-serif'
-const linkKey = (a: string, r: string, b: string) => `${a}|${r}|${b}`
+const LINK_COLOUR: Record<string, string> = { ledTo: '#8d88a8', causes: '#4a3f78', eases: '#3f9d45' }
 
-/** White person drawn on the middle ball. */
 function person(ctx: CanvasRenderingContext2D, x: number, y: number, r: number) {
   ctx.fillStyle = '#ffffff'
   ctx.beginPath()
@@ -21,12 +22,13 @@ function person(ctx: CanvasRenderingContext2D, x: number, y: number, r: number) 
   ctx.fill()
 }
 
-function personSprite(r: number) {
+/** A small flat picture that always faces the viewer. */
+function sprite(size: number, draw: (ctx: CanvasRenderingContext2D) => void) {
   const c = document.createElement('canvas')
   c.width = c.height = 128
-  person(c.getContext('2d')!, 64, 64, 64)
+  draw(c.getContext('2d')!)
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), depthTest: false }))
-  s.scale.set(r * 1.7, r * 1.7, 1)
+  s.scale.set(size, size, 1)
   return s
 }
 
@@ -66,88 +68,124 @@ export default function GraphView({ graph, mode, hidden, path, showDiff, onSelec
 
   // Same node objects between sessions, so nodes keep their place and the change is easy to follow.
   const data = useMemo(() => {
-    const shown = graph.nodes.filter((n) => !hidden.has(n.category))
-    const category = new Map(shown.map((n) => [n.id, n.category]))
+    const visible = (n: { kind: string; axes: string[] }) =>
+      n.kind === 'Event' ? !hidden.has('Event') : n.axes.some((a) => !hidden.has(a))
+    const shown = graph.nodes.filter(visible)
+    const ids = new Set(shown.map((n) => n.id))
     const keep = (id: string, extra: object) => {
       const o = kept.current.get(id) ?? {}
       Object.assign(o, extra, { id })
       kept.current.set(id, o)
       return o
     }
-    const hub = keep(HUB, { label: '', category: 'Hub', status: 'ReportedFact', strength: 3, fx: 0, fy: 0, fz: 0 })
-    const nodes = [hub, ...shown.map((n) => keep(n.id, n))]
+    const hub = keep(HUB, { label: '', status: 'ReportedFact', colours: [HUB_COLOUR], fx: 0, fy: 0, fz: 0 })
+    const nodes = [hub, ...shown.map((n) => keep(n.id, { ...n, colours: colourOf(graph.schema, n) }))]
     const links = [
-      ...shown.filter((n) => n.category !== 'LifeEvent').map((n) => (
-        { source: HUB, target: n.id, relation: 'hub', strength: 1, status: 'ReportedFact', color: COLORS[n.category] })),
-      ...graph.links.filter((l) => category.has(l.source_id) && category.has(l.target_id)).map((l) => (
-        { ...l, source: l.source_id, target: l.target_id, color: COLORS[category.get(l.source_id)!] })),
+      // Events are tied to the middle too, with an invisible line, so unlinked ones do not drift away.
+      ...shown.map((n) => ({ source: HUB, target: n.id, relation: 'hub', status: 'ReportedFact', inferred: false, unseen: n.kind === 'Event' })),
+      ...graph.links
+        .filter((l) => ids.has(l.source_id) && ids.has(l.target_id) && !(l.inferred && hidden.has('Inferred')))
+        .map((l) => ({ ...l, source: l.source_id, target: l.target_id })),
     ]
     return { nodes, links }
   }, [graph, hidden])
 
   const marks = useMemo(() => {
     const nodes = new Map<string, string>()
-    const links = new Map<string, string>()
+    const links = new Set<string>()
     if (showDiff && graph.diff) {
-      for (const k of ['added', 'strengthened', 'weakened'] as const) {
-        graph.diff.nodes[k].forEach((n) => nodes.set(n.id, k))
-        graph.diff.links[k].forEach((l) => links.set(linkKey(l.source_id, l.relation, l.target_id), k))
-      }
+      for (const k of ['added', 'strengthened', 'weakened'] as const) graph.diff.items[k].forEach((n) => nodes.set(n.id, k))
+      graph.diff.links.added.forEach((l) => links.add(`${l.subject}|${l.predicate}|${l.object}`))
     }
     return { nodes, links }
   }, [graph, showDiff])
 
   const onPath = useMemo(() => new Set(path.map((p, i) => `${p}>${path[(i + 1) % path.length]}`)), [path])
   const focus = path.length > 0
-  const isPath = (l: any) =>
-    (l.relation === 'maintains' || l.relation === 'triggers') && onPath.has(`${l.source_id}>${l.target_id}`)
-  const linkColor = (l: any) => {
-    if (l.relation === 'hub') return focus ? '#ece9f6' : l.color + '30'
+  const isPath = (l: any) => l.relation === 'causes' && onPath.has(`${l.source_id}>${l.target_id}`)
+  const faint = (l: any) => unsure(l.status)
+  const linkColour = (l: any) => {
+    if (l.relation === 'hub') return l.unseen ? 'rgba(255,255,255,0)' : '#ece9f6'
     if (isPath(l)) return '#e0359b'
-    if (focus) return '#d9d5ea'
-    const k = marks.links.get(linkKey(l.source_id, l.relation, l.target_id))
-    if (k === 'weakened') return '#f0802a'
-    if (k) return '#1fa34a'
-    return unsure(l.status) ? l.color + '77' : l.color
+    if (focus) return '#e3dff0'
+    if (marks.links.has(`${l.source_id}|${l.relation}|${l.target_id}`)) return '#1fa34a'
+    const c = l.inferred ? INFERRED : LINK_COLOUR[l.relation]
+    return faint(l) ? c + '66' : c
   }
-  const linkWidth = (l: any) => (l.relation === 'hub' ? 0.3 : isPath(l) ? 2.6 : l.strength * 0.65)
-  const radius = (n: any) => (n.id === HUB ? 13 : 4.2 + n.strength * 1.1)
+  const linkWidth = (l: any) => (l.relation === 'hub' ? 0.2 : isPath(l) ? 2.4 : 1)
+  const radius = (n: any) => (n.id === HUB ? 12 : n.highBurden ? 7 : 5.6)
   const dim = (n: any) => focus && n.id !== HUB && !path.includes(n.id)
+  const opacity = (n: any) => (dim(n) ? 0.15 : unsure(n.status) ? 0.4 : 0.96)
+  const caption = (n: any) => `${n.label}\n${n.classes.join(' + ')}`
 
   const object3D = useCallback((n: any) => {
     const g = new THREE.Group()
     const r = radius(n)
-    const color = n.id === HUB ? '#2b0a78' : COLORS[n.category]
-    const hollow = unsure(n.status)
-    g.add(new THREE.Mesh(
-      new THREE.SphereGeometry(r, 28, 28),
-      new THREE.MeshPhongMaterial({ color, shininess: 90, transparent: true, opacity: dim(n) ? 0.18 : hollow ? 0.28 : 0.96 })))
-    if (hollow) {
-      g.add(new THREE.Mesh(
-        new THREE.SphereGeometry(r * 1.03, 12, 10),
-        new THREE.MeshBasicMaterial({ color, wireframe: true, transparent: true, opacity: dim(n) ? 0.1 : 0.55 })))
+    const share = (2 * Math.PI) / n.colours.length // a split ball for an item on two axes
+    n.colours.forEach((c: string, i: number) => g.add(new THREE.Mesh(
+      new THREE.SphereGeometry(r, 28, 28, i * share, share),
+      new THREE.MeshPhongMaterial({ color: c, shininess: 90, transparent: true, opacity: opacity(n), side: THREE.DoubleSide }))))
+    if (n.id === HUB) {
+      g.add(sprite(r * 1.7, (ctx) => person(ctx, 64, 64, 64)))
+      return g
+    }
+    if (n.resource) {
+      g.add(sprite(r * 3.1, (ctx) => {
+        ctx.strokeStyle = dim(n) ? '#3f9d4533' : '#2c7a33'
+        ctx.lineWidth = 7
+        ctx.beginPath()
+        ctx.arc(64, 64, 54, 0, 2 * Math.PI)
+        ctx.stroke()
+      }))
     }
     const k = marks.nodes.get(n.id)
     if (k) {
       const halo = new THREE.Mesh(
-        new THREE.SphereGeometry(r * 1.5, 24, 24),
+        new THREE.SphereGeometry(r * 1.6, 24, 24),
         new THREE.MeshBasicMaterial({ color: k === 'weakened' ? '#f0802a' : '#1fa34a', transparent: true, opacity: 0.22, depthWrite: false }))
       halos.current.push(halo)
       g.add(halo)
     }
-    if (n.id === HUB) g.add(personSprite(r))
-    else {
-      const t = new SpriteText(n.label, 7)
-      t.color = dim(n) ? '#c5c0d8' : '#1f1147'
-      t.fontFace = FONT
-      t.fontWeight = '600'
-      ;(t as any).material.depthWrite = false
-      t.position.set(0, r + 6, 0)
-      g.add(t)
-    }
+    const t = new SpriteText(caption(n), 5.6)
+    t.color = dim(n) ? '#c5c0d8' : '#1f1147'
+    t.fontFace = FONT
+    t.fontWeight = '600'
+    ;(t as any).material.depthWrite = false
+    t.position.set(0, r + 8, 0)
+    g.add(t)
     return g
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [marks, path])
+
+  // Asserted links get a word on the line. Inferred links are drawn dashed.
+  const linkObject = useCallback((l: any) => {
+    if (l.relation === 'hub') return null
+    if (!l.inferred) {
+      const t = new SpriteText(RELATION_NAME[l.relation], 3.4)
+      t.color = focus && !isPath(l) ? '#e3dff0' : '#77719a'
+      t.fontFace = FONT
+      ;(t as any).material.depthWrite = false
+      return t
+    }
+    const line = new THREE.Line(
+      new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]),
+      new THREE.LineDashedMaterial({ color: focus ? '#e3dff0' : INFERRED, dashSize: 3, gapSize: 2.4, transparent: true, opacity: faint(l) ? 0.45 : 0.9 }))
+    line.frustumCulled = false
+    return line
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [path, marks])
+
+  const placeLink = useCallback((o: any, { start, end }: any, l: any) => {
+    if (!o || l.relation === 'hub') return false
+    if (!l.inferred) {
+      o.position.set((start.x + end.x) / 2, (start.y + end.y) / 2 + 1.5, (start.z + end.z) / 2)
+      return true
+    }
+    if (!o.geometry) return false
+    o.geometry.setFromPoints([new THREE.Vector3(start.x, start.y, start.z), new THREE.Vector3(end.x, end.y, end.z)])
+    o.computeLineDistances()
+    return true
+  }, [])
 
   // Changed nodes pulse gently.
   useEffect(() => {
@@ -164,14 +202,14 @@ export default function GraphView({ graph, mode, hidden, path, showDiff, onSelec
   useEffect(() => {
     const f = fg.current
     if (!f) return
-    f.d3Force('charge')?.strength(use3D ? -170 : -260)
+    f.d3Force('charge')?.strength(use3D ? -190 : -330)
     f.d3Force('link')
       ?.distance((l: any) => (l.relation === 'hub' ? 78 : 58))
-      .strength((l: any) => (l.relation === 'hub' ? 0.25 : 0.12))
+      .strength((l: any) => (l.relation === 'hub' ? 0.2 : l.inferred ? 0.02 : 0.12))
     // The card is wider than it is tall, so the cloud is flattened to fill it.
     f.d3Force('flat', use3D ? (alpha: number) => data.nodes.forEach((n: any) => {
       n.vz -= (n.z ?? 0) * 0.35 * alpha
-      n.vy -= (n.y ?? 0) * 0.2 * alpha
+      n.vy -= (n.y ?? 0) * 0.12 * alpha
     }) : null)
     f.d3ReheatSimulation()
     const fit = () => {
@@ -180,8 +218,8 @@ export default function GraphView({ graph, mode, hidden, path, showDiff, onSelec
       if (!use3D) return g.zoomToFit(700, 45)
       const reach = (k: 'x' | 'y') => Math.max(40, ...data.nodes.map((n: any) => Math.abs(n[k] ?? 0)))
       const half = Math.tan((g.camera().fov * Math.PI) / 360)
-      const z = Math.max((reach('y') + 22) / half, (reach('x') + 34) / (half * (size.w / size.h)))
-      g.cameraPosition({ x: 0, y: 0, z: z + 20 }, { x: 0, y: 0, z: 0 }, 700)
+      const z = Math.max((reach('y') + 24) / half, (reach('x') + 34) / (half * (size.w / size.h)))
+      g.cameraPosition({ x: 0, y: 0, z: z + 10 }, { x: 0, y: 0, z: 0 }, 700)
     }
     const timers = [setTimeout(fit, 1200), setTimeout(fit, 3600)]
     return () => timers.forEach(clearTimeout)
@@ -189,46 +227,59 @@ export default function GraphView({ graph, mode, hidden, path, showDiff, onSelec
 
   const paint2D = (n: any, ctx: CanvasRenderingContext2D, scale: number) => {
     const r = radius(n)
-    const color = n.id === HUB ? '#2b0a78' : COLORS[n.category]
-    ctx.globalAlpha = dim(n) ? 0.2 : 1
     const k = marks.nodes.get(n.id)
     if (k) {
       ctx.beginPath()
-      ctx.arc(n.x, n.y, r * 1.55, 0, 2 * Math.PI)
+      ctx.arc(n.x, n.y, r * 1.6, 0, 2 * Math.PI)
       ctx.fillStyle = k === 'weakened' ? '#f0802a44' : '#1fa34a44'
       ctx.fill()
     }
-    ctx.beginPath()
-    ctx.arc(n.x, n.y, r, 0, 2 * Math.PI)
-    if (unsure(n.status)) {
-      ctx.fillStyle = '#ffffff'
+    ctx.globalAlpha = opacity(n)
+    n.colours.forEach((c: string, i: number) => {
+      const from = -Math.PI / 2 + (i * 2 * Math.PI) / n.colours.length
+      ctx.beginPath()
+      ctx.moveTo(n.x, n.y)
+      ctx.arc(n.x, n.y, r, from, from + (2 * Math.PI) / n.colours.length)
+      ctx.fillStyle = c
       ctx.fill()
-      ctx.setLineDash([2, 1.6])
-      ctx.lineWidth = 1.5
-      ctx.strokeStyle = color
-      ctx.stroke()
-      ctx.setLineDash([])
-    } else {
-      ctx.fillStyle = color
-      ctx.fill()
-    }
+    })
+    ctx.globalAlpha = dim(n) ? 0.25 : 1
     if (n.id === HUB) person(ctx, n.x, n.y, r)
     else {
-      ctx.font = `600 ${Math.max(4.2, 11 / scale)}px ${FONT}`
+      if (n.resource) {
+        ctx.beginPath()
+        ctx.arc(n.x, n.y, r * 1.35, 0, 2 * Math.PI)
+        ctx.strokeStyle = '#2c7a33'
+        ctx.lineWidth = 1.2
+        ctx.stroke()
+      }
+      const px = Math.max(3.6, 10.5 / scale)
       ctx.textAlign = 'center'
       ctx.fillStyle = '#1f1147'
-      ctx.fillText(n.label, n.x, n.y - r - 3)
+      ctx.font = `600 ${px}px ${FONT}`
+      ctx.fillText(n.label, n.x, n.y - r - 3 - px)
+      ctx.fillStyle = '#77719a'
+      ctx.font = `${px * 0.82}px ${FONT}`
+      ctx.fillText(n.classes.join(' + '), n.x, n.y - r - 3)
     }
     ctx.globalAlpha = 1
   }
 
+  const paintLink2D = (l: any, ctx: CanvasRenderingContext2D, scale: number) => {
+    if (l.relation === 'hub' || l.inferred || scale < 0.9) return
+    ctx.font = `${Math.max(2.4, 8 / scale)}px ${FONT}`
+    ctx.textAlign = 'center'
+    ctx.fillStyle = focus && !isPath(l) ? '#d9d5ea' : '#77719a'
+    ctx.fillText(RELATION_NAME[l.relation], (l.source.x + l.target.x) / 2, (l.source.y + l.target.y) / 2 - 1)
+  }
+
   const common: any = {
     ref: fg, graphData: data, width: size.w, height: size.h, backgroundColor: 'rgba(255,255,255,0)',
-    nodeLabel: () => '', linkColor, linkWidth,
-    linkLabel: (l: any) => (l.relation === 'hub' ? '' : `${RELATION_NAME[l.relation]} (strength ${l.strength})`),
-    linkDirectionalArrowLength: (l: any) => (l.relation === 'hub' || l.relation === 'linkedTo' ? 0 : 3.6),
-    linkDirectionalArrowRelPos: 0.9,
-    linkCurvature: (l: any) => (l.relation === 'hub' ? 0 : 0.12),
+    nodeLabel: () => '', linkColor: linkColour, linkWidth,
+    linkLabel: (l: any) => (l.relation === 'hub' ? '' : `${RELATION_NAME[l.relation]} (${STATUS_NAME[l.status]}${l.rule ? `, rule ${l.rule}` : ''})`),
+    linkDirectionalArrowLength: (l: any) => (l.relation === 'hub' || l.relation === 'inMutualLoop' ? 0 : 3.4),
+    linkDirectionalArrowRelPos: 0.88,
+    linkCurvature: (l: any) => (l.relation === 'hub' || l.inferred ? 0 : 0.12),
     linkDirectionalParticles: (l: any) => (isPath(l) ? 4 : 0),
     linkDirectionalParticleWidth: 2.4, linkDirectionalParticleSpeed: 0.008,
     onNodeClick: (n: any) => { if (n.id !== HUB) onSelect(n.id) },
@@ -239,11 +290,13 @@ export default function GraphView({ graph, mode, hidden, path, showDiff, onSelec
       {use3D
         ? (
           <Try3D onFail={onNo3D}>
-            <ForceGraph3D key="3d" {...common} nodeThreeObject={object3D} linkOpacity={0.75} showNavInfo={false} />
+            <ForceGraph3D key="3d" {...common} nodeThreeObject={object3D} linkOpacity={0.75} showNavInfo={false}
+              linkThreeObject={linkObject as any} linkThreeObjectExtend={(l: any) => !l.inferred} linkPositionUpdate={placeLink as any} />
           </Try3D>
         ) : (
           <ForceGraph2D key="2d" {...common} nodeCanvasObject={paint2D} nodeVal={(n: any) => (radius(n) / 4) ** 2}
-            linkLineDash={(l: any) => (l.source_id && unsure(l.status) ? [3, 2] : null)} />
+            linkLineDash={(l: any) => (l.inferred ? [4, 3] : null)}
+            linkCanvasObjectMode={() => 'after'} linkCanvasObject={paintLink2D} />
         )}
     </div>
   )

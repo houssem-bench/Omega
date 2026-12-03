@@ -1,5 +1,5 @@
-import { COLORS, Graph, RELATION_NAME, SESSION_NAME, SOURCE_NAME, STATUS_NAME } from './api'
 import Icon from './Icon'
+import { BAND_NAME, Changed, colourOf, Fact, Graph, RELATION_NAME, SESSION_NAME, SOURCE_NAME, Statement, STATUS_NAME, when } from './types'
 
 type Label = (id: string) => string
 
@@ -33,15 +33,19 @@ export function Insight(x: {
   )
 }
 
+/** A fact in words: "Poor sleep causes Fatigue". */
+export const say = (f: Fact, label: Label) =>
+  `${label(f.subject)} ${RELATION_NAME[f.predicate] ?? f.predicate + ':'} ${BAND_NAME[f.object] ?? label(f.object)}`
+
 export function DiffBox({ g, label, from, to, onClose }: {
   g: Graph; label: Label; from?: number; to?: number; onClose: () => void
 }) {
   const d = g.diff!
   const loops = (xs: string[][]) => xs.map((x) => x.map(label).join(' → '))
-  const links = (xs: { source_id: string; relation: string; target_id: string }[]) =>
-    xs.map((l) => `${label(l.source_id)} ${RELATION_NAME[l.relation]} ${label(l.target_id)}`)
-  const part = (title: string, cls: string, items: string[]) => items.length > 0 && (
-    <div className={`part ${cls}`}><b>{title}</b><ul>{items.map((i) => <li key={i}>{i}</li>)}</ul></div>
+  const items = (xs: Changed[]) => xs.map((i) => (i.why ? `${i.label} (${i.why})` : i.label))
+  const links = (xs: Fact[]) => xs.map((f) => say(f, label))
+  const part = (title: string, cls: string, list: string[]) => list.length > 0 && (
+    <div className={`part ${cls}`}><b>{title}</b><ul>{list.map((i) => <li key={i}>{i}</li>)}</ul></div>
   )
   return (
     <div className="diff">
@@ -50,50 +54,67 @@ export function DiffBox({ g, label, from, to, onClose }: {
         {from !== undefined && <span>index {from} → {to}</span>}
         <button onClick={onClose} aria-label="Close"><Icon n="close" s={14} /></button>
       </div>
-      {part('Added', 'add', [...d.nodes.added.map((n) => n.label), ...links(d.links.added)])}
-      {part('Strengthened', 'add', [...d.nodes.strengthened.map((n) => n.label), ...links(d.links.strengthened)])}
-      {part('Weakened', 'weak', [...d.nodes.weakened.map((n) => n.label), ...links(d.links.weakened)])}
-      {part('Removed', 'weak', [...d.nodes.removed.map((n) => n.label), ...links(d.links.removed)])}
+      {part('Added', 'add', items(d.items.added))}
+      {part('Strengthened', 'add', items(d.items.strengthened))}
+      {part('Weakened', 'weak', items(d.items.weakened))}
+      {part('Removed', 'weak', items(d.items.removed))}
       {part('Loops weakened', 'weak', loops(d.loops.weakened))}
+      {part('Loops broken', 'weak', loops(d.loops.broken))}
       {part('Loops strengthened', 'add', loops(d.loops.strengthened))}
       {part('Loops formed', 'add', loops(d.loops.formed))}
-      {part('Loops broken', 'weak', loops(d.loops.broken))}
+      {part('New links', 'add', links(d.links.added))}
+      {part('Links withdrawn', 'weak', links(d.links.withdrawn))}
     </div>
   )
 }
 
+const CHAIN = ['causesIndirectly', 'before', 'after'] // many and obvious, so folded away
+
 export function Drawer({ g, id, label, onClose }: { g: Graph; id: string; label: Label; onClose: () => void }) {
   const n = g.nodes.find((x) => x.id === id)
   if (!n) return null
+  const mine = g.statements.filter((s) => s.subject === id || s.object === id)
+  const own = mine.filter((s) => s.statedBy !== 'reasoner')
+  const asserted = [...own.filter((s) => s.inUse), ...own.filter((s) => !s.inUse)]
+  const inferred = mine.filter((s) => s.statedBy === 'reasoner' && !CHAIN.includes(s.predicate))
+  const chain = mine.filter((s) => s.statedBy === 'reasoner' && CHAIN.includes(s.predicate))
+  const byId = new Map(g.statements.map((s) => [s.id, s]))
+  const values = Object.entries(n.values).map(([k, v]) => `${k}: ${v}`).join(' • ')
+  const place = n.kind === 'Event' ? when(n)
+    : n.period ? `started in ${n.period}${n.band ? ` (${BAND_NAME[n.band]})` : ''}` : 'no period (not led to by a dated event)'
+  const card = (s: Statement) => (
+    <div key={s.id} className={s.inUse ? 'st' : 'st off'}>
+      <b>{say(s, label)}</b>
+      {s.quote_fr && <>« {s.quote_fr} »<em>{s.quote_en}</em></>}
+      <small>
+        {s.statedBy} &bull; {STATUS_NAME[s.status]}{s.rule && <> &bull; rule {s.rule}</>} &bull; {SOURCE_NAME[s.source] ?? s.source}
+        {s.date && <> &bull; {s.date}</>}{' '}
+        {s.verified === true && <span className="ok">quote checked</span>}
+        {s.verified === false && <span className="no">unverified quote</span>}
+      </small>
+      {s.note && <small className="no">{s.note}</small>}
+      {s.derivedFrom.length > 0 && (
+        <small>from: {s.derivedFrom.map((d) => byId.get(d)).filter(Boolean).map((x) => say(x!, label)).join('; ')}</small>
+      )}
+    </div>
+  )
   return (
     <div className="drawer">
       <div className="dh">
-        <i style={{ background: COLORS[n.category] }} /><b>{n.label}</b>
+        {colourOf(g.schema, n).map((c) => <i key={c} style={{ background: c }} />)}<b>{n.label}</b>
         <button onClick={onClose} aria-label="Close"><Icon n="close" s={14} /></button>
       </div>
       <p className="mini">
-        {n.category} &bull; {STATUS_NAME[n.status]} &bull; strength {n.strength}/3<br />
-        Levels: {n.levels.join(', ')} &bull; first seen: {SESSION_NAME[n.first_session]}
-        {g.analysis.somatic.includes(id) && <><br />Classified by HermiT as SomaticSymptom (a body symptom)</>}
+        {n.classes.join(' + ')} &bull; first seen: {SESSION_NAME[n.session]}<br />{place}
+        {values && <><br />{values}</>}
+        {(n.resource || n.highBurden || n.inLoop) && (
+          <><br />{[n.resource && 'Resource', n.highBurden && 'HighBurden', n.inLoop && 'InLoop'].filter(Boolean).join(', ')} (worked out by the reasoners)</>
+        )}
       </p>
-      {n.evidence.map((e, i) => (
-        <blockquote key={i}>
-          « {e.fr} »<em>{e.en}</em>
-          <small>
-            {SOURCE_NAME[e.source] ?? e.source}{' '}
-            {e.verified ? <span className="ok">quote checked</span> : <span className="no">unverified quote</span>}
-          </small>
-        </blockquote>
-      ))}
-      <b className="mini">Links</b>
-      <ul>
-        {g.links.filter((l) => l.source_id === id || l.target_id === id).map((l, i) => (
-          <li key={i}>
-            {label(l.source_id)} <i>{RELATION_NAME[l.relation]}</i> {label(l.target_id)}
-            <small>{l.strength}/3, {STATUS_NAME[l.status]}, {SOURCE_NAME[l.source]}</small>
-          </li>
-        ))}
-      </ul>
+      {asserted.map(card)}
+      {inferred.length > 0 && <b className="mini">Inferred</b>}
+      {inferred.map(card)}
+      {chain.length > 0 && <details><summary>{chain.length} more: order and indirect causes</summary>{chain.map(card)}</details>}
     </div>
   )
 }
