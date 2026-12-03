@@ -1,0 +1,131 @@
+# Project 1984: shared SWRL rules (draft v1, for review with the host's clinicians)
+# Tested with Owlready2 0.49 + Pellet + Java 21 on the "parents' separation" example.
+#
+# Fields
+#   reasoner   pellet = uses SWRL built-ins (lessThan...), so it must NOT be in the World when HermiT runs
+#   status_cap the strongest epistemic status an inferred statement may get:
+#              inherit = the weakest status among the supporting statements
+#              otherwise = the weaker of (weakest supporting status, cap)
+#   Order of statuses: ReportedFact > ReasonableInference > ClinicalHypothesis > Uncertain
+#   Every inferred triple becomes a Statement with statedBy = reasoner, rule = id,
+#   and derivedFrom = the supporting statements (found by matching the rule body with SPARQL).
+
+age_bands:   # bands start at 5; there is no band under 5; 25 and over is one band
+  - id: AB1
+    swrl: "Event(?e), ageAtEvent(?e, ?a), greaterThanOrEqual(?a, 5), lessThan(?a, 10) -> inAgeBand(?e, band_5_9)"
+    reasoner: pellet
+    status_cap: inherit
+  - id: AB2
+    swrl: "Event(?e), ageAtEvent(?e, ?a), greaterThanOrEqual(?a, 10), lessThan(?a, 15) -> inAgeBand(?e, band_10_14)"
+    reasoner: pellet
+    status_cap: inherit
+  - id: AB3
+    swrl: "Event(?e), ageAtEvent(?e, ?a), greaterThanOrEqual(?a, 15), lessThan(?a, 20) -> inAgeBand(?e, band_15_19)"
+    reasoner: pellet
+    status_cap: inherit
+  - id: AB4
+    swrl: "Event(?e), ageAtEvent(?e, ?a), greaterThanOrEqual(?a, 20), lessThan(?a, 25) -> inAgeBand(?e, band_20_24)"
+    reasoner: pellet
+    status_cap: inherit
+  - id: AB5
+    swrl: "Event(?e), ageAtEvent(?e, ?a), greaterThanOrEqual(?a, 25) -> inAgeBand(?e, band_25_plus)"
+    reasoner: pellet
+    status_cap: inherit
+
+periods:     # ASSUMPTION to confirm: childhood < 15 (matches N.I.T.R.A. "before age 15"), adolescence 15-19, adulthood 20+
+  - id: PE1
+    swrl: "Event(?e), ageAtEvent(?e, ?a), lessThan(?a, 15) -> inPeriod(?e, childhood)"
+    reasoner: pellet
+    status_cap: inherit
+  - id: PE2
+    swrl: "Event(?e), ageAtEvent(?e, ?a), greaterThanOrEqual(?a, 15), lessThan(?a, 20) -> inPeriod(?e, adolescence)"
+    reasoner: pellet
+    status_cap: inherit
+  - id: PE3
+    swrl: "Event(?e), ageAtEvent(?e, ?a), greaterThanOrEqual(?a, 20) -> inPeriod(?e, adulthood)"
+    reasoner: pellet
+    status_cap: inherit
+
+inheritance: # everything an event directly led to takes the event's band and period (onset)
+  - id: IN1
+    swrl: "ledTo(?e, ?x), inAgeBand(?e, ?b) -> inAgeBand(?x, ?b)"
+    reasoner: hermit_ok
+    status_cap: inherit
+  - id: IN2
+    swrl: "ledTo(?e, ?x), inPeriod(?e, ?p) -> inPeriod(?x, ?p)"
+    reasoner: hermit_ok
+    status_cap: inherit
+
+event_order: # before is transitive and after is its inverse (plain OWL, no rule needed for those)
+  - id: TE1
+    note: "for events where only the band is known"
+    swrl: "Event(?x), Event(?y), inAgeBand(?x, ?b1), inAgeBand(?y, ?b2), bandBefore(?b1, ?b2) -> before(?x, ?y)"
+    reasoner: hermit_ok
+    status_cap: inherit
+  - id: TE2
+    note: "for events with a known age; also orders events in the same band and under 5"
+    swrl: "Event(?x), Event(?y), ageAtEvent(?x, ?a), ageAtEvent(?y, ?b), lessThan(?a, ?b) -> before(?x, ?y)"
+    reasoner: pellet
+    status_cap: inherit
+
+loops:       # causes is a sub-property of the transitive causesIndirectly
+  - id: LO1
+    swrl: "causes(?a, ?b), causes(?b, ?a) -> inMutualLoop(?a, ?b)"
+    reasoner: hermit_ok
+    status_cap: ReasonableInference
+  - id: LO2
+    swrl: "Item(?a), causesIndirectly(?a, ?a) -> InLoop(?a)"
+    reasoner: hermit_ok
+    status_cap: ReasonableInference
+  - id: LO3
+    note: "descriptive only; the CARTO prompts forbid proposing interventions"
+    swrl: "Resource(?r), eases(?r, ?a), causesIndirectly(?a, ?a) -> relevantToLoop(?r, ?a)"
+    reasoner: hermit_ok
+    status_cap: ReasonableInference
+  - id: LO4
+    swrl: "Item(?x), inPeriod(?x, childhood), causes(?x, ?y), causesIndirectly(?y, ?y) -> childhoodRootOf(?x, ?y)"
+    reasoner: hermit_ok
+    status_cap: ClinicalHypothesis
+    # Pitfall found in testing: Pellet did not chain a rule whose body uses a class that is itself
+    # inferred by another rule (e.g. InLoop(?a)). Inline the condition (causesIndirectly(?a, ?a)) instead.
+
+cross_axis:  # direct causes only (no transitive chains)
+  - id: XA1
+    swrl: "SocialItem(?a), MentalItem(?b), causes(?a, ?b) -> crossAxisLink(?a, ?b)"
+    reasoner: hermit_ok
+    status_cap: ClinicalHypothesis
+  - id: XA2
+    swrl: "SocialItem(?a), PhysicalItem(?b), causes(?a, ?b) -> crossAxisLink(?a, ?b)"
+    reasoner: hermit_ok
+    status_cap: ClinicalHypothesis
+  - id: XA3
+    swrl: "MentalItem(?a), SocialItem(?b), causes(?a, ?b) -> crossAxisLink(?a, ?b)"
+    reasoner: hermit_ok
+    status_cap: ClinicalHypothesis
+  - id: XA4
+    swrl: "MentalItem(?a), PhysicalItem(?b), causes(?a, ?b) -> crossAxisLink(?a, ?b)"
+    reasoner: hermit_ok
+    status_cap: ClinicalHypothesis
+  - id: XA5
+    swrl: "PhysicalItem(?a), SocialItem(?b), causes(?a, ?b) -> crossAxisLink(?a, ?b)"
+    reasoner: hermit_ok
+    status_cap: ClinicalHypothesis
+  - id: XA6
+    swrl: "PhysicalItem(?a), MentalItem(?b), causes(?a, ?b) -> crossAxisLink(?a, ?b)"
+    reasoner: hermit_ok
+    status_cap: ClinicalHypothesis
+
+# Not SWRL (OWL defined classes, HermiT classifies them):
+#   Resource   = Item and polarity value resource
+#   HighBurden = Item and (intensity value severe or (intensity value moderate and frequency value often))
+# Not SWRL (other tools):
+#   loop members and length (2-5)   -> SPARQL property paths over causes
+#   under-used resource             -> close_world on Resource, then "eases at most 1 item"
+#   central item                    -> networkx centrality on the causes graph
+#
+# Expected on the diagram example (+ sleep causes anxiety, running eases sleep):
+#   parents_separation (age 7): band_5_9, childhood; family_change and fear_of_abandonment inherit both
+#   relationship_with_father: no period (caused by family_change, not led to by the event)
+#   anxiety <-> sleep: inMutualLoop; InLoop = {anxiety, sleep}; running relevantToLoop sleep
+#   fear_of_abandonment childhoodRootOf anxiety; anxiety/sleep crossAxisLink (mental <-> physical)
+#   HighBurden = {fear_of_abandonment, anxiety}; event at age 3: no band, period childhood, before all later events
