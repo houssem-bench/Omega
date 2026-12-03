@@ -8,19 +8,16 @@ import threading
 from fastapi import FastAPI, File, HTTPException, UploadFile
 from fastapi.responses import JSONResponse, StreamingResponse
 
-from backend import config, pipeline
+from backend import config, pipeline, reason, view
 from backend.llm.client import LLMError
-from backend.onto import engine
+from backend.onto.shared.values import STATUS_WEIGHT
 from backend.pipeline import PipelineError
 
 app = FastAPI(title="Project 1984")
 BUSY = threading.Lock()  # one new session at a time
 MAX_BYTES = 200_000
 
-PARTICIPANTS = {"participant_01": {
-    "id": "participant_01", "name": "Mathilde CORVAIN", "age": 39, "code": "ID: OH-00001",
-    "practitioner": {"name": "Dr. Inès Valmont", "role": "Psychiatrist", "initials": "IV"},
-    "fictional": True, "dates": {"initial": "2026-10-05", "session_02": "2026-10-26", "session_03": "2026-11-23"}}}
+PARTICIPANTS = {pipeline.PARTICIPANT: pipeline.profile(pipeline.PARTICIPANT)}
 
 
 @app.exception_handler(PipelineError)
@@ -63,17 +60,18 @@ def one(pid: str):
     p, last = participant(pid), snap(pid, None)
     have = pipeline.available(pid)
     per = {s: pipeline.load(pid, s) for s in have}
+    shown = view.graph(last)
+    by_id = {n["id"]: n for n in shown["nodes"]}
     return {**p, "sessions": have, "index": {s: per[s]["analysis"]["index"] for s in have},
             "central_core": last["graph"]["central_core"], "symptom_onset": last["graph"]["symptom_onset"],
             "last_session": p["dates"][have[-1]], "has_key": bool(config.api_key()), "model": config.model(),
-            "events": sorted((n for n in last["graph"]["nodes"] if n["category"] == "LifeEvent"), key=lambda n: n["date"]),
+            "events": [by_id[e] for e in shown["events"]],
             "all_sessions_loaded": len(have) == len(pipeline.SESSIONS)}
 
 
 @app.get("/participants/{pid}/graph")
 def graph(pid: str, session: str | None = None):
-    s = snap(pid, session)
-    return {"session": s["session"], **s["graph"], "analysis": s["analysis"], "diff": s["diff"]}
+    return view.graph(snap(pid, session))
 
 
 @app.get("/participants/{pid}/cartography")
@@ -91,8 +89,9 @@ def participant_version(pid: str):
 @app.get("/participants/{pid}/trace")
 def trace(pid: str, session: str | None = None):
     s = snap(pid, session)
-    return {"session": s["session"], "steps": s["trace"], "warnings": s["graph"]["warnings"],
-            "weights": engine.STATUS_WEIGHT, "formula": engine.index.__doc__,
+    return {"session": s["session"], "steps": s["trace"], "rejected": s["graph"]["rejected"],
+            "statements": s["graph"]["statements"], "schema": view.schema(),
+            "weights": STATUS_WEIGHT, "formula": reason.index.__doc__,
             "index": {k: pipeline.load(pid, k)["analysis"]["index"] for k in pipeline.available(pid)}}
 
 
