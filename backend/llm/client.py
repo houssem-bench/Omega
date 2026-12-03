@@ -18,8 +18,10 @@ class LLMError(RuntimeError):
     """Claude could not answer and there is no saved answer either."""
 
 
-def cache_key(prompt: str, schema: dict | None, model: str) -> str:
-    blob = json.dumps([model, prompt, schema], ensure_ascii=False, sort_keys=True)
+def cache_key(prompt: str, schema: dict | None, model: str, version: str = "") -> str:
+    """Host prompts have no version, so their saved answers stay valid."""
+    parts = [model, prompt, schema] + ([version] if version else [])
+    blob = json.dumps(parts, ensure_ascii=False, sort_keys=True)
     return hashlib.sha256(blob.encode("utf-8")).hexdigest()[:32]
 
 
@@ -60,10 +62,10 @@ def _explain(e: Exception) -> str:
     return str(e)
 
 
-def ask(name: str, prompt: str, schema: dict | None = None, on_text=lambda chars: None) -> dict:
+def ask(name: str, prompt: str, schema: dict | None = None, on_text=lambda chars: None, version: str = "") -> dict:
     """Ask Claude once. Raises LLMError with a plain message if that is impossible."""
     model = config.model()
-    key = cache_key(prompt, schema, model)
+    key = cache_key(prompt, schema, model, version)
     if not config.live_first():
         hit = _from_cache(key, "saved answer used first (LLM_MODE=cache_first)")
         if hit and (hit["badge"] == "cached" or not config.api_key()):

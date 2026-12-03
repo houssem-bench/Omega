@@ -3,16 +3,13 @@ from __future__ import annotations
 
 import json
 import re
-import shutil
 import time
 from pathlib import Path
 
-from pydantic import ValidationError
-
-from backend import config
+from backend import config, reason
 from backend.ingest import parser
 from backend.llm import client, prompts
-from backend.onto import engine, state as st
+from backend.onto import statements as st
 from backend.schema import Extraction, Update
 
 PARTICIPANT = "participant_01"
@@ -49,9 +46,20 @@ def available(pid: str) -> list[str]:
     return [s for s in SESSIONS if snapshot_path(pid, s).exists()]
 
 
+def profile(pid: str) -> dict:
+    return json.loads((folder(pid) / "profile.json").read_text(encoding="utf-8"))
+
+
+def new_sqlite(pid: str, session: str) -> Path:
+    """Where a run writes its ontology. store() puts it in place once the run has succeeded."""
+    return config.RUNTIME / pid / f"{session}.new.sqlite3"
+
+
 def store(pid: str, session: str, snap: dict) -> None:
     path = snapshot_path(pid, session)
     path.parent.mkdir(parents=True, exist_ok=True)
+    if new_sqlite(pid, session).exists():
+        new_sqlite(pid, session).replace(path.with_suffix(".sqlite3"))
     tmp = path.with_suffix(".tmp")
     tmp.write_text(json.dumps(snap, ensure_ascii=False, indent=1), encoding="utf-8")
     tmp.replace(path)
@@ -60,10 +68,7 @@ def store(pid: str, session: str, snap: dict) -> None:
 def reset(pid: str) -> None:
     """Forget session 3, so the live part can be rehearsed again."""
     snapshot_path(pid, "session_03").unlink(missing_ok=True)
-
-
-def wipe(pid: str) -> None:
-    shutil.rmtree(config.RUNTIME / pid, ignore_errors=True)
+    snapshot_path(pid, "session_03").with_suffix(".sqlite3").unlink(missing_ok=True)
 
 
 class Run:
@@ -83,28 +88,34 @@ class Run:
         self.trace.append(info)
         self.emit({"type": "done", "step": info["name"], "badge": info.get("badge"), "ms": info.get("ms"), "ok": info["ok"]})
 
-    def ask(self, name: str, prompt: str, schema: dict | None = None) -> str:
+    def ask(self, name: str, prompt: str, schema: dict | None = None, version: str = "") -> str:
         self.emit({"type": "start", "step": name})
-        rec = client.ask(name, prompt, schema, lambda n: self.emit({"type": "progress", "step": name, "chars": n}))
+        rec = client.ask(name, prompt, schema, lambda n: self.emit({"type": "progress", "step": name, "chars": n}), version)
         self.done({"name": name, "ok": True, "ms": rec["ms"], "badge": rec["badge"], "note": rec["note"],
                    "model": rec.get("model"), "prompt": prompt, "output": rec["text"] if schema else None})
         return rec["text"]
 
     def ask_json(self, name: str, prompt: str, schema: dict, shape):
-        text = self.ask(name, prompt, schema)
+        """Only the outer shape is checked here. Each statement is checked one by one later,
+        so one bad statement is rejected and logged instead of losing the whole answer."""
+        text = self.ask(name, prompt, schema, prompts.PASS2_VERSION)
         try:
-            return shape.model_validate_json(text)
-        except ValidationError as e:
-            raise PipelineError(f"{name}: the JSON does not have the right shape ({e.error_count()} problems).") from e
+            data = json.loads(text)
+        except ValueError as e:
+            raise PipelineError(f"{name}: Claude did not return valid JSON.") from e
+        missing = [k for k in shape.model_fields if k not in data] if isinstance(data, dict) else list(shape.model_fields)
+        if missing:
+            raise PipelineError(f"{name}: the JSON is missing {', '.join(missing)}.")
+        return data
 
-    def reason(self, graph: dict) -> dict:
+    def reason(self, graph: dict, pid: str, sqlite: Path | None) -> dict:
         def tell(name, info):
             if info is None:
                 self.emit({"type": "start", "step": name})
             else:
                 self.emit({"type": "done", "step": name, "badge": "local", "ms": info["ms"], "ok": info["ok"]})
 
-        a = engine.analyse(graph, tell)
+        a = reason.analyse(graph, pid, tell, sqlite)
         self.trace += [{**s, "badge": "local"} for s in a.pop("steps")]
         return a
 
@@ -118,22 +129,22 @@ def sources_for(pid: str) -> tuple[str, dict[str, str]]:
 def run_initial(pid: str, run: Run) -> dict:
     questionnaire, src = run.local("PDF parse", lambda: sources_for(pid))
     carto = run.ask("P1 cartography", prompts.p1(questionnaire, src["notes_intake"]))
-    x = run.ask_json("Pass 2 extraction", prompts.pass2_initial(carto, src), prompts.EXTRACTION_SCHEMA, Extraction)
-    graph = st.start(x, src)
-    analysis = run.reason(graph)
+    data = run.ask_json("Pass 2 extraction", prompts.pass2_initial(carto, src), prompts.EXTRACTION_SCHEMA, Extraction)
+    graph = st.start(data, src, profile(pid)["dates"]["initial"])
+    analysis = run.reason(graph, pid, new_sqlite(pid, "initial"))
     participant = run.ask("P3 participant version", prompts.p3(carto))
     return {"session": "initial", "graph": graph, "analysis": analysis, "cartography": carto,
             "participant_version": participant, "reading": None, "diff": None, "sources": src, "trace": run.trace}
 
 
-def run_session(prev: dict, session: str, notes: str, run: Run) -> dict:
+def run_session(pid: str, prev: dict, session: str, notes: str, run: Run, keep: bool = True) -> dict:
     reading = run.ask("P5 session reading", prompts.p5(prev["cartography"], notes))
     carto = run.ask("P4 cartography update", prompts.p4(prev["cartography"], notes))
-    u = run.ask_json("Pass 2 update", prompts.pass2_update(prev["graph"], session, reading, carto, notes),
+    data = run.ask_json("Pass 2 update", prompts.pass2_update(prev["graph"], session, reading, carto, notes),
                      prompts.UPDATE_SCHEMA, Update)
     src = {**prev["sources"], session: notes}
-    graph = st.apply(prev["graph"], u, session, src)
-    analysis = run.reason(graph)
+    graph = st.update(prev["graph"], data, session, src, profile(pid)["dates"][session])
+    analysis = run.reason(graph, pid, new_sqlite(pid, session) if keep else None)
     d = st.diff(prev["graph"], graph)
     key = lambda l: tuple(l["nodes"])
     old, new = {key(l): l for l in prev["analysis"]["loops"]}, {key(l): l for l in analysis["loops"]}
@@ -159,7 +170,7 @@ def add_session(pid: str, notes: str, emit=lambda e: None) -> dict:
     if notes in prev["sources"].values():
         raise PipelineError("This session is already in the map. Choose session_03.md.")
     session = SESSIONS[len(have)]
-    snap = run_session(prev, session, notes, Run(emit))
+    snap = run_session(pid, prev, session, notes, Run(emit))
     store(pid, session, snap)
     return snap
 
@@ -168,10 +179,10 @@ def precompute(pid: str, emit=lambda e: None) -> None:
     """Build initial and session 2, and save Claude's answers for session 3."""
     base = folder(pid)
     first = run_initial(pid, Run(emit))
-    second = run_session(first, "session_02", read(base / "session_02.md"), Run(emit))
-    run_session(second, "session_03", read(base / "session_03.md"), Run(emit))  # fills the cache, not shown yet
+    second = run_session(pid, first, "session_02", read(base / "session_02.md"), Run(emit))
+    run_session(pid, second, "session_03", read(base / "session_03.md"), Run(emit), keep=False)  # fills the cache
     # Only now is the old version replaced, so a failed run never empties the demo.
-    wipe(pid)
+    reset(pid)
     for session, snap in (("initial", first), ("session_02", second)):
         for t in snap["trace"]:
             if t.get("badge") == "live":  # true now, but it will be shown later
