@@ -1,0 +1,25 @@
+@prefix sh:  <http://www.w3.org/ns/shacl#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix :    <http://example.org/project1984/shared#> .
+
+# Every statement says who stated it, how sure we are, and where it comes from.
+:StatementShape a sh:NodeShape ;
+    sh:targetClass :Statement ;
+    sh:property [ sh:path :statedBy ;  sh:minCount 1 ; sh:maxCount 1 ;
+                  sh:message "A statement needs exactly one statedBy" ] ;
+    sh:property [ sh:path :hasStatus ; sh:minCount 1 ; sh:maxCount 1 ;
+                  sh:message "A statement needs exactly one status" ] ;
+    sh:property [ sh:path :hasSource ; sh:minCount 1 ; sh:maxCount 1 ;
+                  sh:message "A statement needs exactly one source" ] .
+
+# Every item sits on at least one axis.
+:ItemShape a sh:NodeShape ;
+    sh:targetClass :Item ;
+    sh:or ( [ sh:class :SocialItem ] [ sh:class :MentalItem ] [ sh:class :PhysicalItem ] ) ;
+    sh:message "An item needs at least one axis class" .
+
+# An age is a whole number, 0 or more.
+:AgeShape a sh:NodeShape ;
+    sh:targetSubjectsOf :ageAtEvent ;
+    sh:property [ sh:path :ageAtEvent ; sh:datatype xsd:integer ; sh:minInclusive 0 ; sh:maxCount 1 ;
+                  sh:message "ageAtEvent must be one whole number, 0 or more" ] .
