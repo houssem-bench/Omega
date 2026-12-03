@@ -11,7 +11,7 @@ from backend.main import app
 from backend.onto import engine, state as st
 from backend.schema import Extraction
 
-DATA = config.DATA / "patient_01"
+DATA = config.DATA / "participant_01"
 LOOP = {"night_waking", "fatigue", "fear_of_mistakes", "checking"}
 
 
@@ -132,7 +132,7 @@ def test_saved_answers_tell_the_expected_story(tmp_path, monkeypatch):
     monkeypatch.setenv("LLM_MODE", "cache_first")
     monkeypatch.setattr(config, "CACHE", config.ROOT / "cache")
     monkeypatch.setattr(config, "RUNTIME", tmp_path)
-    pid = pipeline.PATIENT
+    pid = pipeline.PARTICIPANT
     try:
         pipeline.precompute(pid)
     except client.LLMError as e:
@@ -150,14 +150,14 @@ def test_saved_answers_tell_the_expected_story(tmp_path, monkeypatch):
 
 def test_failed_precompute_keeps_the_old_demo(demo, monkeypatch, tmp_path):
     monkeypatch.setattr(config, "RUNTIME", tmp_path)
-    pipeline.store(pipeline.PATIENT, "initial", demo["initial"])
+    pipeline.store(pipeline.PARTICIPANT, "initial", demo["initial"])
 
     def down(*a, **k):
         raise client.LLMError("offline")
     monkeypatch.setattr(client, "ask", down)
     with pytest.raises(client.LLMError):
-        pipeline.precompute(pipeline.PATIENT)
-    assert pipeline.available(pipeline.PATIENT) == ["initial"]
+        pipeline.precompute(pipeline.PARTICIPANT)
+    assert pipeline.available(pipeline.PARTICIPANT) == ["initial"]
 
 
 def test_precomputed_answers_are_never_called_live(demo):
@@ -198,11 +198,11 @@ def test_samples_never_hide_the_real_thing(monkeypatch, tmp_path):
 # --- Web server --------------------------------------------------------
 def test_api(demo):
     web = TestClient(app, raise_server_exceptions=False)
-    base = "/patients/patient_01"
-    for url in ("/patients", base, f"{base}/graph?session=initial", f"{base}/cartography?session=session_02",
-                f"{base}/patient-version", f"{base}/trace?session=session_03"):
+    base = "/participants/participant_01"
+    for url in ("/participants", base, f"{base}/graph?session=initial", f"{base}/cartography?session=session_02",
+                f"{base}/participant-version", f"{base}/trace?session=session_03"):
         assert web.get(url).status_code == 200, url
-    assert web.get("/patients/nobody").status_code == 404
+    assert web.get("/participants/nobody").status_code == 404
     assert web.get(f"{base}/graph?session=../../x").status_code == 404
     post = lambda name, data: web.post(f"{base}/sessions", files={"file": (name, data)})
     assert post("a.pdf", b"x").status_code == 400

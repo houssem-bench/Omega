@@ -17,8 +17,8 @@ app = FastAPI(title="Project 1984")
 BUSY = threading.Lock()  # one new session at a time
 MAX_BYTES = 200_000
 
-PATIENTS = {"patient_01": {
-    "id": "patient_01", "name": "Mathilde CORVAIN", "age": 39, "code": "ID: OH-00001",
+PARTICIPANTS = {"participant_01": {
+    "id": "participant_01", "name": "Mathilde CORVAIN", "age": 39, "code": "ID: OH-00001",
     "practitioner": {"name": "Dr. Inès Valmont", "role": "Psychiatrist", "initials": "IV"},
     "fictional": True, "dates": {"initial": "2026-10-05", "session_02": "2026-10-26", "session_03": "2026-11-23"}}}
 
@@ -33,14 +33,14 @@ def unexpected(_, e: Exception):
     return JSONResponse({"detail": f"Unexpected problem: {type(e).__name__}"}, status_code=500)
 
 
-def patient(pid: str) -> dict:
-    if pid not in PATIENTS:
-        raise HTTPException(404, "Unknown patient")
-    return PATIENTS[pid]
+def participant(pid: str) -> dict:
+    if pid not in PARTICIPANTS:
+        raise HTTPException(404, "Unknown participant")
+    return PARTICIPANTS[pid]
 
 
 def snap(pid: str, session: str | None) -> dict:
-    patient(pid)
+    participant(pid)
     have = pipeline.available(pid)
     if not have:
         raise HTTPException(503, "The demo is not prepared yet. Run: make precompute")
@@ -53,14 +53,14 @@ def snap(pid: str, session: str | None) -> dict:
     return data
 
 
-@app.get("/patients")
-def patients():
-    return list(PATIENTS.values())
+@app.get("/participants")
+def participants():
+    return list(PARTICIPANTS.values())
 
 
-@app.get("/patients/{pid}")
+@app.get("/participants/{pid}")
 def one(pid: str):
-    p, last = patient(pid), snap(pid, None)
+    p, last = participant(pid), snap(pid, None)
     have = pipeline.available(pid)
     per = {s: pipeline.load(pid, s) for s in have}
     return {**p, "sessions": have, "index": {s: per[s]["analysis"]["index"] for s in have},
@@ -70,25 +70,25 @@ def one(pid: str):
             "all_sessions_loaded": len(have) == len(pipeline.SESSIONS)}
 
 
-@app.get("/patients/{pid}/graph")
+@app.get("/participants/{pid}/graph")
 def graph(pid: str, session: str | None = None):
     s = snap(pid, session)
     return {"session": s["session"], **s["graph"], "analysis": s["analysis"], "diff": s["diff"]}
 
 
-@app.get("/patients/{pid}/cartography")
+@app.get("/participants/{pid}/cartography")
 def cartography(pid: str, session: str | None = None):
     s = snap(pid, session)
     return {"session": s["session"], "cartography": s["cartography"], "reading": s["reading"], "badges": badges(s)}
 
 
-@app.get("/patients/{pid}/patient-version")
-def patient_version(pid: str):
+@app.get("/participants/{pid}/participant-version")
+def participant_version(pid: str):
     s = snap(pid, "initial")
-    return {"text": s["patient_version"], "notice": "Draft: practitioner review required before sharing", "badges": badges(s)}
+    return {"text": s["participant_version"], "notice": "Draft: practitioner review required before sharing", "badges": badges(s)}
 
 
-@app.get("/patients/{pid}/trace")
+@app.get("/participants/{pid}/trace")
 def trace(pid: str, session: str | None = None):
     s = snap(pid, session)
     return {"session": s["session"], "steps": s["trace"], "warnings": s["graph"]["warnings"],
@@ -100,9 +100,9 @@ def badges(s: dict) -> dict:
     return {t["name"]: t["badge"] for t in s["trace"] if t.get("badge") in ("live", "cached", "sample")}
 
 
-@app.post("/patients/{pid}/reset")
+@app.post("/participants/{pid}/reset")
 def reset(pid: str):
-    patient(pid)
+    participant(pid)
     if not BUSY.acquire(blocking=False):
         raise HTTPException(409, "A session is being processed. Wait for it to finish.")
     try:
@@ -112,9 +112,9 @@ def reset(pid: str):
     return {"sessions": pipeline.available(pid)}
 
 
-@app.post("/patients/{pid}/sessions")
+@app.post("/participants/{pid}/sessions")
 async def add_session(pid: str, file: UploadFile = File(...)):
-    patient(pid)
+    participant(pid)
     if not (file.filename or "").lower().endswith((".md", ".txt")):
         raise HTTPException(400, "Please choose a .md or .txt file.")
     raw = await file.read(MAX_BYTES + 1)

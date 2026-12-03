@@ -5,7 +5,7 @@ const WHAT: Record<string, string> = {
   'PDF parse': 'Reads the filled questionnaire: 44 questions, 44 answers.',
   'P1 cartography': "The host's prompt P1, word for word.",
   'Pass 2 extraction': 'Our prompt: turns the text into nodes and links (JSON).',
-  'P3 patient version': "The host's prompt P3, word for word.",
+  'P3 participant version': "The host's prompt P3, word for word.",
   'P5 session reading': "The host's prompt P5, word for word.",
   'P4 cartography update': "The host's prompt P4, word for word.",
   'Pass 2 update': 'Our prompt: lists only what changed (JSON).',

@@ -34,7 +34,7 @@ def p1(questionnaire: str, notes: str) -> str:
 
 def p3(cartography: str) -> str:
     # P3 has no placeholder, so the map it refers to comes first.
-    return f"<cartographie>\n{cartography}\n</cartographie>\n\n{host('p3_patient')}\n\n{ENGLISH}"
+    return f"<cartographie>\n{cartography}\n</cartographie>\n\n{host('p3_participant')}\n\n{ENGLISH}"
 
 
 def p4(previous: str, notes: str) -> str:

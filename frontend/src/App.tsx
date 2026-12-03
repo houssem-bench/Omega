@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Markdown from 'react-markdown'
-import { api, Carto, COLORS, day, Graph, LEGEND, Patient, PatientVersion, SESSION_NAME, StreamEvent } from './api'
+import { api, Carto, COLORS, day, Graph, LEGEND, Participant, ParticipantVersion, SESSION_NAME, StreamEvent } from './api'
 import GraphView from './GraphView'
 import HowItWorks, { Badge } from './HowItWorks'
 import Icon from './Icon'
 import { DiffBox, Drawer, Gauge, Insight } from './Panels'
 
 const NAV = [
-  ['home', 'Dashboard'], ['user', 'Patients'], ['pulse', 'Monitoring'], ['book', 'Knowledge'],
+  ['home', 'Dashboard'], ['user', 'Participants'], ['pulse', 'Monitoring'], ['book', 'Knowledge'],
   ['check', 'Treatments'], ['doc', 'Documents'], ['bell', 'Alerts'], ['gear', 'Settings'],
 ]
 const EVENT_COLORS = ['#e0359b', '#f0802a', '#6b6794']
@@ -15,12 +15,12 @@ const NOT_HERE = 'Not part of this demo'
 type Row = { step: string; chars?: number; badge?: string; ms?: number; done: boolean; ok: boolean }
 
 export default function App() {
-  const [tab, setTab] = useState<'patient' | 'how'>('patient')
-  const [p, setP] = useState<Patient | null>(null)
+  const [tab, setTab] = useState<'participant' | 'how'>('participant')
+  const [p, setP] = useState<Participant | null>(null)
   const [session, setSession] = useState('')
   const [graph, setGraph] = useState<Graph | null>(null)
   const [carto, setCarto] = useState<Carto | null>(null)
-  const [pv, setPv] = useState<PatientVersion | null>(null)
+  const [pv, setPv] = useState<ParticipantVersion | null>(null)
   const [err, setErr] = useState('')
   const [mode, setMode] = useState<'2d' | '3d'>('3d')
   const [hidden, setHidden] = useState<Set<string>>(new Set(['LifeEvent']))
@@ -28,15 +28,15 @@ export default function App() {
   const [path, setPath] = useState<string[]>([])
   const [loopAt, setLoopAt] = useState(0)
   const [diffOpen, setDiffOpen] = useState(false)
-  const [text, setText] = useState<'expert' | 'reading' | 'patient'>('expert')
+  const [text, setText] = useState<'expert' | 'reading' | 'participant'>('expert')
   const [rows, setRows] = useState<Row[] | null>(null)
   const [runErr, setRunErr] = useState('')
   const file = useRef<HTMLInputElement>(null)
 
   const refresh = useCallback(async (want?: string) => {
     try {
-      const who = await api.patient()
-      const version = await api.patientVersion()
+      const who = await api.participant()
+      const version = await api.participantVersion()
       setP(who)
       setPv(version)
       setSession(want ?? who.sessions[who.sessions.length - 1])
@@ -94,7 +94,7 @@ export default function App() {
       const s = await api.addSession(f, on)
       await refresh(s)
       setRows(null)
-      setTab('patient')
+      setTab('participant')
       setDiffOpen(true)
     } catch (e: any) { setRunErr(e.message || 'The session could not be added.') }
   }
@@ -128,7 +128,7 @@ export default function App() {
   const central = graph.analysis.central
   const body = text === 'expert' ? carto.cartography : text === 'reading' ? carto.reading : pv?.text
   const bodyBadge = text === 'expert' ? carto.badges['P1 cartography'] ?? carto.badges['P4 cartography update']
-    : text === 'reading' ? carto.badges['P5 session reading'] : pv?.badges['P3 patient version']
+    : text === 'reading' ? carto.badges['P5 session reading'] : pv?.badges['P3 participant version']
 
   function nextLoop() {
     const n = (loopAt + 1) % loops.length
@@ -142,8 +142,8 @@ export default function App() {
         <div className="logo"><span className="omega">Ω</span><span>OMEGA<small>HUMAN</small></span></div>
         <nav>
           {NAV.map(([i, t]) => (
-            <button key={t} className={t === 'Patients' ? 'on' : ''} disabled={t !== 'Patients'}
-              title={t === 'Patients' ? '' : NOT_HERE} onClick={() => setTab('patient')}><Icon n={i} />{t}</button>
+            <button key={t} className={t === 'Participants' ? 'on' : ''} disabled={t !== 'Participants'}
+              title={t === 'Participants' ? '' : NOT_HERE} onClick={() => setTab('participant')}><Icon n={i} />{t}</button>
           ))}
         </nav>
         <div className="me"><span className="avatar">{p.practitioner.initials}</span><span>{p.practitioner.name}<small>{p.practitioner.role}</small></span></div>
@@ -151,11 +151,11 @@ export default function App() {
       </aside>
 
       <div className="main">
-        <div className="ribbon">Fictional demo data. No real patient. Not a diagnosis.</div>
+        <div className="ribbon">Fictional demo data. No real participant. Not a diagnosis.</div>
         <header>
           <div className="who"><h1>{p.name}</h1><small>{p.age} years &bull; {p.code}</small></div>
           <div className="tabs">
-            <button className={tab === 'patient' ? 'on' : ''} onClick={() => setTab('patient')}>Patient</button>
+            <button className={tab === 'participant' ? 'on' : ''} onClick={() => setTab('participant')}>Participant</button>
             <button className={tab === 'how' ? 'on' : ''} onClick={() => setTab('how')}>How it works</button>
             {['Summary', 'Treatments', 'Follow-up', 'Documents'].map((t) => <button key={t} disabled title={NOT_HERE}>{t}</button>)}
           </div>
@@ -167,12 +167,12 @@ export default function App() {
         {err && <div className="error bar">{err}<button onClick={() => setErr('')} aria-label="Close"><Icon n="close" s={14} /></button></div>}
 
         {tab === 'how' && <HowItWorks session={shown} graph={graph} />}
-        {tab === 'patient' && (
+        {tab === 'participant' && (
           <>
             <div className="grid">
               <div className="col left">
                 <section className="card pad">
-                  <h3>Patient overview</h3>
+                  <h3>Participant overview</h3>
                   <dl>
                     <dt>Central-core hypothesis</dt><dd className="core">{graph.central_core}</dd>
                     <dt>Symptom onset</dt><dd>{p.symptom_onset}</dd>
@@ -207,7 +207,7 @@ export default function App() {
 
               <section className="card centre">
                 <div className="head">
-                  <h3>Dynamic patient cartography</h3>
+                  <h3>Dynamic participant cartography</h3>
                   <div className="pills">
                     {p.sessions.map((s) => <button key={s} className={s === shown ? 'on' : ''} onClick={() => choose(s)}>{SESSION_NAME[s]}</button>)}
                   </div>
@@ -260,9 +260,9 @@ export default function App() {
                 <div className="tabs small">
                   <button className={text === 'expert' ? 'on' : ''} onClick={() => setText('expert')}>Expert (P1/P4)</button>
                   <button className={text === 'reading' ? 'on' : ''} onClick={() => setText('reading')}>Session reading (P5)</button>
-                  <button className={text === 'patient' ? 'on' : ''} onClick={() => setText('patient')}>Patient version (P3)</button>
+                  <button className={text === 'participant' ? 'on' : ''} onClick={() => setText('participant')}>Participant version (P3)</button>
                 </div>
-                {text === 'patient' && <div className="draft">{pv?.notice}. Written from the initial cartography.</div>}
+                {text === 'participant' && <div className="draft">{pv?.notice}. Written from the initial cartography.</div>}
                 <div className="md">
                   {body ? <Markdown>{body}</Markdown> : <p className="mini">No session reading for the initial interview. Choose a later session.</p>}
                 </div>

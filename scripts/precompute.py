@@ -16,8 +16,8 @@ def show(e: dict) -> None:
 
 
 try:
-    pipeline.precompute(pipeline.PATIENT, show)
+    pipeline.precompute(pipeline.PARTICIPANT, show)
 except (LLMError, pipeline.PipelineError) as e:
     sys.exit(f"\nStopped: {e}")
-for s in pipeline.available(pipeline.PATIENT):
-    print(s, "index", pipeline.load(pipeline.PATIENT, s)["analysis"]["index"])
+for s in pipeline.available(pipeline.PARTICIPANT):
+    print(s, "index", pipeline.load(pipeline.PARTICIPANT, s)["analysis"]["index"])

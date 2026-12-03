@@ -1,9 +1,9 @@
-"""Make questionnaire.pdf from answers.json (fictional patient).
+"""Make questionnaire.pdf from answers.json (fictional participant).
 
 It copies the look of a Google Forms print: page header with date, footer with
 address and "Page x sur y". The host's real form address, email and author
 name are left out on purpose.
-Run: python data/patient_01/src/build_pdf.py
+Run: python data/participant_01/src/build_pdf.py
 """
 import json
 from pathlib import Path

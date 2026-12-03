@@ -5,8 +5,8 @@ import * as THREE from 'three'
 import SpriteText from 'three-spritetext'
 import { COLORS, Graph, RELATION_NAME, unsure } from './api'
 
-// The patient sits in the middle, as in the mockup. Drawing only: it is not in the ontology.
-const HUB = '__patient'
+// The participant sits in the middle, as in the mockup. Drawing only: it is not in the ontology.
+const HUB = '__participant'
 const FONT = '"Plus Jakarta Sans Variable", sans-serif'
 const linkKey = (a: string, r: string, b: string) => `${a}|${r}|${b}`
 

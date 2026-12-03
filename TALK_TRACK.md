@@ -3,14 +3,14 @@
 **Before you start**
 - Run `make dev`, open http://localhost:5173, full screen.
 - If session 3 is already there, press **Reset for rehearsal**.
-- Keep the folder `data/patient_01` open in the file picker.
+- Keep the folder `data/participant_01` open in the file picker.
 - Read the index numbers from your screen. They depend on the saved answers.
 - If the badge says "sample", say so: those texts were written by hand for testing.
 
 ---
 
 ### 1. The problem (0:00 to 0:45)
-**Screen:** Patient tab, session 2.
+**Screen:** Participant tab, session 2.
 
 > "Omega Human helps a practitioner turn a questionnaire and session notes into a map of a case. Today a language model writes that map as long text. Text is hard to check, hard to compare over time, and you cannot ask it questions.
 > My project is the layer underneath: an ontology that stores the map as a graph, checks it and reasons over it.

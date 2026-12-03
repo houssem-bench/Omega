@@ -39,7 +39,7 @@ def link(r, src):
 
 
 def main() -> None:
-    q, src = pipeline.sources_for(pipeline.PATIENT)
+    q, src = pipeline.sources_for(pipeline.PARTICIPANT)
     carto = put("P1", prompts.p1(q, src["notes_intake"]), NOTE + S["initial"]["p1"])
     x = dict(central_core=S["initial"]["core"], symptom_onset=S["initial"]["onset"],
              nodes=[node(r) for r in S["initial"]["nodes"]],
@@ -50,7 +50,7 @@ def main() -> None:
 
     for session in ("session_02", "session_03"):
         d = S[session]
-        notes = pipeline.read(pipeline.folder(pipeline.PATIENT) / f"{session}.md")
+        notes = pipeline.read(pipeline.folder(pipeline.PARTICIPANT) / f"{session}.md")
         reading = put("P5", prompts.p5(carto, notes), NOTE + d["p5"])
         new = put("P4", prompts.p4(carto, notes), NOTE + d["p4"])
         u = dict(central_core=d["core"], added_nodes=[node(r) for r in d["nodes"]],

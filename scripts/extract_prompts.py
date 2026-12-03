@@ -12,7 +12,7 @@ from pathlib import Path
 from docx import Document
 
 ROOT = Path(__file__).resolve().parent.parent
-NAMES = {1: "p1_initial", 2: "p2_points", 3: "p3_patient", 4: "p4_update", 5: "p5_session"}
+NAMES = {1: "p1_initial", 2: "p2_points", 3: "p3_participant", 4: "p4_update", 5: "p5_session"}
 
 
 def find_docx() -> Path:

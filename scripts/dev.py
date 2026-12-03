@@ -16,7 +16,7 @@ for port in (back, front):
         s.settimeout(0.5)
         if s.connect_ex(("127.0.0.1", int(port))) == 0:
             sys.exit(f"Port {port} is already in use. Close the other program or change the port in .env.")
-if len(pipeline.available(pipeline.PATIENT)) < 2:
+if len(pipeline.available(pipeline.PARTICIPANT)) < 2:
     sys.exit("The demo is not prepared yet. Run: make precompute")
 vite = ROOT / "frontend/node_modules/vite/bin/vite.js"
 if not vite.exists():

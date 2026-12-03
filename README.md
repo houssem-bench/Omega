@@ -48,13 +48,13 @@ Never share or commit `.env`. It is listed in `.gitignore`.
 
 Samples are only used when there is no real saved answer and Claude cannot be reached. With a key set, samples are skipped and Claude is called.
 
-Saved answers are found by a hash of the model, the full prompt (which contains the inputs) and the JSON shape. Changing a prompt, a patient file or the model means running `make precompute` again.
+Saved answers are found by a hash of the model, the full prompt (which contains the inputs) and the JSON shape. Changing a prompt, a participant file or the model means running `make precompute` again.
 
 ## Rehearse offline
 
 1. Once, with a key: `make precompute`
 2. Turn off the internet, then `make dev`
-3. Press **Add session** and choose `data/patient_01/session_03.md`
+3. Press **Add session** and choose `data/participant_01/session_03.md`
 4. Press **Reset for rehearsal** to start over
 
 To replay the whole demo in a browser and take screenshots, start the app, then run `python scripts/rehearse.py` (needs Playwright and Chrome).
@@ -83,7 +83,7 @@ index   = 100 x load / (load + support + 4)
 
 Certainty: reported fact 1.0, reasonable inference 0.7, clinical hypothesis 0.4, uncertain 0.2.
 
-A link is counted once even if it sits on several loops. The constant 4 keeps a very small graph from scoring 100. The weights and the constant are design choices. They have not been validated on patients.
+A link is counted once even if it sits on several loops. The constant 4 keeps a very small graph from scoring 100. The weights and the constant are design choices. They have not been validated on participants.
 
 ## Choices made while building
 
@@ -91,7 +91,7 @@ A link is counted once even if it sits on several loops. The constant 4 keeps a 
 - **Vite 6**, because this computer has Node 20.16.
 - **Two loop searches.** One query uses a property path to find which nodes are on a loop. Fixed-length queries list each loop. Other ways of writing the path query failed or gave wrong results in Owlready2 0.49. A test checks that the two agree.
 - **Changes between sessions are computed from the two graphs**, not taken from Claude.
-- **The ball in the middle of the graph is the patient.** It is a drawing only and is not in the ontology.
+- **The ball in the middle of the graph is the participant.** It is a drawing only and is not in the ontology.
 - **Life events are hidden in the graph at first.** Click "Life events" in the legend to show them.
 - **The questionnaire has 4 numbered sections.** "Emotional state" is part of section 2. The real form was followed.
 - **Left out of the filled PDF:** the host's real email, form link and author name.
@@ -99,13 +99,13 @@ A link is counted once even if it sits on several loops. The constant 4 keeps a 
 
 ## Known limits
 
-- The demo has one patient and at most three sessions.
+- The demo has one participant and at most three sessions.
 - With `live_first`, adding a session asks Claude three long questions, which is slow for a 5-minute talk. `cache_first` is the default.
 - Claude's nodes and wording will differ from the samples, so the index values will differ too.
 
 ## Data privacy
 
-Everything here is fictional. Real patient answers would be health data under GDPR article 9. They would need explicit consent, hosting in France with HDS certification, and a reviewed policy before anything is sent to an LLM API. This is out of scope for the demo.
+Everything here is fictional. Real participant answers would be health data under GDPR article 9. They would need explicit consent, hosting in France with HDS certification, and a reviewed policy before anything is sent to an LLM API. This is out of scope for the demo.
 
 ## Folders
 
@@ -114,7 +114,7 @@ Everything here is fictional. Real patient answers would be health data under GD
 | `backend/` | Server, PDF reader, Claude calls, ontology |
 | `frontend/` | Web page |
 | `prompts/` | The host's five prompts, word for word |
-| `data/patient_01/` | The fictional patient |
+| `data/participant_01/` | The fictional participant |
 | `cache/` | Saved answers |
 | `runtime/` | Files written by the running app (safe to delete, then `make precompute`) |
 | `tests/` | Automatic tests |

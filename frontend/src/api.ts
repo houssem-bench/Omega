@@ -19,7 +19,7 @@ export type Graph = {
     central: { node: string; neighbours: number } | null; index: IndexValue | null
   }
 }
-export type Patient = {
+export type Participant = {
   id: string; name: string; age: number; code: string
   practitioner: { name: string; role: string; initials: string }
   sessions: string[]; index: Record<string, IndexValue | null>; central_core: string; symptom_onset: string
@@ -27,7 +27,7 @@ export type Patient = {
   dates: Record<string, string>
 }
 export type Carto = { session: string; cartography: string; reading: string | null; badges: Record<string, string> }
-export type PatientVersion = { text: string; notice: string; badges: Record<string, string> }
+export type ParticipantVersion = { text: string; notice: string; badges: Record<string, string> }
 export type Step = {
   name: string; ok: boolean; ms: number; badge: string; note?: string; model?: string
   prompt?: string; output?: string | null; result?: any
@@ -40,8 +40,8 @@ export type StreamEvent = {
   type: string; step?: string; chars?: number; badge?: string; ms?: number; ok?: boolean; message?: string; session?: string
 }
 
-const BASE = '/api/patients'
-export const PID = 'patient_01'
+const BASE = '/api/participants'
+export const PID = 'participant_01'
 const DOWN = 'The server is not answering. Is it running?'
 
 async function problem(r: Response): Promise<Error> {
@@ -64,10 +64,10 @@ async function get<T>(path: string): Promise<T> {
 }
 
 export const api = {
-  patient: () => get<Patient>(`/${PID}`),
+  participant: () => get<Participant>(`/${PID}`),
   graph: (s: string) => get<Graph>(`/${PID}/graph?session=${s}`),
   carto: (s: string) => get<Carto>(`/${PID}/cartography?session=${s}`),
-  patientVersion: () => get<PatientVersion>(`/${PID}/patient-version`),
+  participantVersion: () => get<ParticipantVersion>(`/${PID}/participant-version`),
   trace: (s: string) => get<Trace>(`/${PID}/trace?session=${s}`),
   reset: () => send(`/${PID}/reset`, { method: 'POST' }),
   /** Sends a session note and reports each step as the server streams it. */

@@ -15,7 +15,7 @@ from backend.llm import client, prompts
 from backend.onto import engine, state as st
 from backend.schema import Extraction, Update
 
-PATIENT = "patient_01"
+PARTICIPANT = "participant_01"
 SESSIONS = st.SESSIONS
 
 
@@ -25,8 +25,8 @@ class PipelineError(RuntimeError):
 
 def folder(pid: str) -> Path:
     path = config.DATA / pid
-    if not re.fullmatch(r"patient_\d{2}", pid) or not path.is_dir():
-        raise PipelineError(f"Unknown patient: {pid}")
+    if not re.fullmatch(r"participant_\d{2}", pid) or not path.is_dir():
+        raise PipelineError(f"Unknown participant: {pid}")
     return path
 
 
@@ -121,9 +121,9 @@ def run_initial(pid: str, run: Run) -> dict:
     x = run.ask_json("Pass 2 extraction", prompts.pass2_initial(carto, src), prompts.EXTRACTION_SCHEMA, Extraction)
     graph = st.start(x, src)
     analysis = run.reason(graph)
-    patient = run.ask("P3 patient version", prompts.p3(carto))
+    participant = run.ask("P3 participant version", prompts.p3(carto))
     return {"session": "initial", "graph": graph, "analysis": analysis, "cartography": carto,
-            "patient_version": patient, "reading": None, "diff": None, "sources": src, "trace": run.trace}
+            "participant_version": participant, "reading": None, "diff": None, "sources": src, "trace": run.trace}
 
 
 def run_session(prev: dict, session: str, notes: str, run: Run) -> dict:
@@ -142,7 +142,7 @@ def run_session(prev: dict, session: str, notes: str, run: Run) -> dict:
         "weakened": [list(k) for k in new if k in old and new[k]["strength"] < old[k]["strength"]],
         "strengthened": [list(k) for k in new if k in old and new[k]["strength"] > old[k]["strength"]]}
     return {"session": session, "graph": graph, "analysis": analysis, "cartography": carto,
-            "patient_version": prev["patient_version"], "reading": reading, "diff": d, "sources": src, "trace": run.trace}
+            "participant_version": prev["participant_version"], "reading": reading, "diff": d, "sources": src, "trace": run.trace}
 
 
 def add_session(pid: str, notes: str, emit=lambda e: None) -> dict:

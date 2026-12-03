@@ -21,7 +21,7 @@ def demo(tmp_path_factory):
     mp.syspath_prepend(str(ROOT / "scripts"))
     import make_samples
     make_samples.main()
-    pid = pipeline.PATIENT
+    pid = pipeline.PARTICIPANT
     pipeline.precompute(pid)
     before = {s: pipeline.load(pid, s) for s in pipeline.available(pid)}
     after = pipeline.add_session(pid, pipeline.read(pipeline.folder(pid) / "session_03.md"))
