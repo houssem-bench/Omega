@@ -182,6 +182,32 @@ Decisions are saved in `reviews/participant_01.json` (not in Git) and survive `m
 
 To add a section, create a page in `frontend/src/pages/` and add one line to `frontend/src/sections.ts`.
 
+## Alignment with BFO (branch `bfo-alignment`)
+
+The shared schema is attached to **BFO 2020** (ISO/IEC 21838-2) and to ontologies built on it, through a *bridge* in `backend/onto/bfo/`. The demo pipeline does not load it, so the demo reasons exactly as before.
+
+```
+python scripts/check_bfo.py      # mapping table, HermiT check, cross-axis conflicts, writes bfo-bridge.owl
+pytest -q tests/test_bfo.py
+```
+
+| Our class | Sits under | From |
+|---|---|---|
+| Participant | object | BFO |
+| Event, Session, HealthBehaviour, SocialImpact | process | BFO |
+| Belief, CopingStrategy | disposition | BFO |
+| BodyState | quality | BFO |
+| Relationship | relational quality | BFO |
+| Statement · SourceDocument | information content entity · document | IAO |
+| Feeling | subjective affective feeling (a process) | MFOEM |
+| Thought | mental process | MF |
+| BodySymptom · MedicalCondition | symptom · disease | OGMS |
+| Item, the three axes, SocialContext, AgeBand, Period, Value | left open on purpose | to discuss |
+
+- To change a mapping, edit `MAPPING` in `backend/onto/bfo/__init__.py`. A test fails if a schema class is missing from it.
+- `imports/` holds modules extracted with ROBOT (BOT method) from BFO 2020, IAO, MF, MFOEM and OGMS.
+- **Finding:** with BFO, 21 pairs of classes from different axes can no longer sit on the same item (for example BodyState + Feeling: a quality cannot be a process). In the sample data, the only two-axis item (choir: HealthBehaviour + SocialContext) is not one of them. If the bridge is ever loaded into the pipeline, pass 2 must not produce those pairs.
+
 ## Known limits
 
 - One participant and at most three sessions.
