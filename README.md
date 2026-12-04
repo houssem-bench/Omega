@@ -208,6 +208,10 @@ pytest -q tests/test_bfo.py
 - `imports/` holds modules extracted with ROBOT (BOT method) from BFO 2020, IAO, MF, MFOEM and OGMS.
 - **Finding:** with BFO, 21 pairs of classes from different axes can no longer sit on the same item (for example BodyState + Feeling: a quality cannot be a process). In the sample data, the only two-axis item (choir: HealthBehaviour + SocialContext) is not one of them. If the bridge is ever loaded into the pipeline, pass 2 must not produce those pairs.
 
+### Open it in Protégé
+
+`python scripts/export_protege.py` writes two single-file ontologies in `export/protege/` (see its README): an *asserted* file to reason on in Protégé with Pellet, and an *inferred* file with every conclusion and the BFO alignment, to browse in WebProtégé.
+
 ## Known limits
 
 - One participant and at most three sessions.
