@@ -34,6 +34,7 @@ export default function Results() {
       {r?.sample && <div className="error">These answers are hand-written samples. The figures do not measure Claude.</div>}
       {r && table('Document', [...r.by_document, r.total], (n) => n)}
       {r && table('Certainty', r.by_certainty, (n) => STATUS_NAME[n] ?? n)}
+      {r && r.added > 0 && <p className="mini">Facts the extraction missed, added by the practitioner: {r.added}</p>}
       <p className="mini">"Kept when read" leaves out bulk accepts, which may not have been read one by one.</p>
       {r && <a className="primary" href={api.exportUrl} download>Export CSV</a>}
     </section>

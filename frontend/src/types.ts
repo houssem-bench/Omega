@@ -85,6 +85,8 @@ export type DocStatement = Statement & {
 }
 export type DocDetail = {
   id: string; name: string; segments: { text: string; ids: string[] }[]; statements: DocStatement[]; unlocated: string[]; warning: string
+  entities: { id: string; label: string; kind: string }[]
+  predicates: { id: string; subject: string; target: string | null; values: string[] }[]
 }
 
 export type Knowledge = {
@@ -101,7 +103,7 @@ export type Knowledge = {
 export type ReviewRow = {
   name: string; statements: number; accepted: number; bulk: number; rejected: number; corrected: number; pending: number
 }
-export type ReviewSummary = { sample: boolean; total: ReviewRow; by_document: ReviewRow[]; by_certainty: ReviewRow[] }
+export type ReviewSummary = { sample: boolean; added: number; total: ReviewRow; by_document: ReviewRow[]; by_certainty: ReviewRow[] }
 
 export type Effect = {
   index: (number | null)[]; removed: { subject: string; predicate: string; object: string }[]

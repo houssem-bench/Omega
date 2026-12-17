@@ -53,7 +53,7 @@ def _mine(snap: dict, doc: str) -> list[dict]:
 def listing(snap: dict) -> list[dict]:
     out = []
     for doc in snap["sources"]:
-        mine = [s for s in _mine(snap, doc) if not s.get("replaces")]  # a correction is not one more statement
+        mine = [s for s in _mine(snap, doc) if not s.get("replaces") and s["review"] != "add"]  # only what was extracted
         out.append({"id": doc, "name": NAMES.get(doc, doc), "statements": len(mine),
                     "reviewed": sum(bool(s["review"]) for s in mine), "unverified": sum(not s["verified"] for s in mine)})
     return out
@@ -81,6 +81,10 @@ def detail(snap: dict, doc: str) -> dict:
     shown = {i for p in parts for i in p["ids"]}
     label = lambda e: graph["entities"].get(e, {}).get("label", e)
     return {"id": doc, "name": NAMES.get(doc, doc), "segments": parts,
+            "entities": sorted(({"id": e, "label": label(e), "kind": st.kind(graph, e)} for e in graph["entities"]
+                                if st.kind(graph, e)), key=lambda e: e["label"]),
+            "predicates": [{"id": p, "subject": a, "target": b, "values": []} for p, (a, b) in RELATIONS.items()]
+                          + [{"id": p, "subject": "Item", "target": None, "values": v} for p, v in VALUES.items()],
             "statements": [{**s, "subject_label": label(s["subject"]), "object_label": label(s["object"]),
                             "options": _options(graph, s)} for s in mine],
             "warning": snap.get("warning", ""),

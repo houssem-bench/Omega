@@ -3,6 +3,7 @@ import { api, Review } from '../api'
 import { say } from '../Panels'
 import type { PageProps } from '../sections'
 import Results from './Results'
+import AddFact from './AddFact'
 import { DocDetail, DocStatement, DocSummary, Effect, STATUS_NAME } from '../types'
 
 const open_ = (s: DocStatement) => s.inUse && !s.review && !s.replaces
@@ -20,13 +21,18 @@ export default function Documents({ onChanged }: PageProps) {
   const [picked, setPicked] = useState<string[]>([])
   const [filter, setFilter] = useState(FILTERS[0])
   const [results, setResults] = useState(false)
+  const [selected, setSelected] = useState('')
+  const latest = useRef(0)
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
   const cards = useRef<Record<string, HTMLDivElement | null>>({})
   const marks = useRef<Record<string, HTMLElement | null>>({})
 
   const load = useCallback(async (which: string) => {
+    const turn = ++latest.current  // only the newest request may fill the page
     const [all, one] = await Promise.all([api.documents(), api.document(which)])
+    if (turn !== latest.current) return
+    marks.current = {}
     setList(all)
     setDoc(one)
   }, [])
@@ -40,8 +46,8 @@ export default function Documents({ onChanged }: PageProps) {
     setErr('')
     try {
       await send()
-      await load(id)
       onChanged()
+      await load(id).catch(() => setErr('Saved, but the page could not be refreshed. Reload it.'))
       return true
     } catch (e: any) {
       setErr(e.message)
@@ -92,7 +98,7 @@ export default function Documents({ onChanged }: PageProps) {
       {!results && <>
       <section className="card pad doctext">
         <h3>{doc?.name ?? 'Loading...'}</h3>
-        <div className="text">
+        <div className="text" onMouseUp={() => setSelected(window.getSelection()?.toString().trim() ?? '')}>
           {doc?.segments.map((p, i) => p.ids.length === 0 ? <span key={i}>{p.text}</span> : (
             <mark key={i} className={p.ids.some((x) => picked.includes(x)) ? 'on' : ''} onClick={() => fromText(p.ids)}
               ref={(el) => p.ids.forEach((x) => { if (el) marks.current[x] = el })}>{p.text}</mark>
@@ -117,6 +123,8 @@ export default function Documents({ onChanged }: PageProps) {
             </button>
           )}
         </div>
+        {doc && <AddFact key={doc.id} doc={doc} selected={selected} busy={busy}
+          add={(body) => change(() => api.addFact(body))} />}
         {shown.filter((s) => !unlocated.has(s.id)).map(card)}
         {shown.some((s) => unlocated.has(s.id)) && <b className="mini">Quote not found in this document</b>}
         {shown.filter((s) => unlocated.has(s.id)).map(card)}
@@ -151,14 +159,15 @@ function Card({ s, busy, on, review, pick, at }: {
         {s.statedBy} &bull; {STATUS_NAME[s.status]}{' '}
         {s.verified === false && <span className="no">unverified quote</span>}
         {s.review === 'accept' && <span className="ok">accepted</span>}
+        {s.review === 'add' && <span className="ok">added by you</span>}
       </small>
       {s.note && <small className="no">{s.note}</small>}
       {s.stale && <small className="no">{s.stale}</small>}
       {!s.replaces && (
         <div className="acts">
-          {s.review !== 'accept' && s.inUse && <button disabled={busy} onClick={() => send({ verdict: 'accept' })}>Accept</button>}
-          {s.inUse && <button disabled={busy} onClick={() => setOpen(open === 'reject' ? '' : 'reject')}>Reject</button>}
-          {s.inUse && (s.options.length > 0) && <button disabled={busy} onClick={() => setOpen(open === 'correct' ? '' : 'correct')}>Correct</button>}
+          {s.review !== 'accept' && s.review !== 'add' && s.inUse && <button disabled={busy} onClick={() => send({ verdict: 'accept' })}>Accept</button>}
+          {s.inUse && s.review !== 'add' && <button disabled={busy} onClick={() => setOpen(open === 'reject' ? '' : 'reject')}>Reject</button>}
+          {s.inUse && s.review !== 'add' && (s.options.length > 0) && <button disabled={busy} onClick={() => setOpen(open === 'correct' ? '' : 'correct')}>Correct</button>}
           {s.review && <button disabled={busy} onClick={() => send({ verdict: 'undo' })}>Undo</button>}
         </div>
       )}

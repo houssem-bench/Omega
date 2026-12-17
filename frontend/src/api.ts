@@ -49,6 +49,9 @@ export const api = {
   preview: (body: Review) => send(`/${PID}/reviews/preview`, {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
   }).then((r) => r.json() as Promise<Effect>),
+  addFact: (body: Record<string, string>) => send(`/${PID}/facts`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+  }),
   results: () => get<ReviewSummary>(`/${PID}/reviews/summary`),
   exportUrl: `${BASE}/${PID}/reviews/export`,
   reset: () => send(`/${PID}/reset`, { method: 'POST' }),

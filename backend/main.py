@@ -160,6 +160,28 @@ def review_export(pid: str):
                     headers={"Content-Disposition": 'attachment; filename="reviews.csv"'})
 
 
+class Fact(BaseModel):
+    document: str
+    subject: str
+    predicate: str
+    object: str
+    status: str
+    quote: str
+
+
+@app.post("/participants/{pid}/facts")
+def add_fact(pid: str, f: Fact):
+    participant(pid)
+    if not BUSY.acquire(blocking=False):
+        raise HTTPException(409, "Something else is being processed. Try again in a moment.")
+    try:
+        return review.add(pid, f.document, f.subject, f.predicate, f.object, f.status, f.quote)
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+    finally:
+        BUSY.release()
+
+
 class Accept(BaseModel):
     keys: list[str]
 

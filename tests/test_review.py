@@ -185,3 +185,17 @@ def test_broken_reasoning_still_serves_the_pages_and_allows_undo(demo, monkeypat
     assert "HermiT" in doc["warning"]
     review.decide(pid, k, "undo")
     assert k not in review.load(pid)
+
+
+def test_a_correction_to_an_item_that_lost_its_class_is_explained():
+    g = small("a type Feeling", "b type Feeling", "c type Feeling", "a causes b")
+    d = correct(g, pick(g, "causes"), "c")
+    g["statements"] = [s for s in g["statements"] if s["subject"] != "c"]
+    assert "no accepted class" in pick(review.apply(g, d), "causes")["stale"]
+
+
+def test_a_badly_formed_decision_is_a_plain_error(demo):
+    pid = pipeline.PARTICIPANT
+    review.save(pid, {"abc": {"verdict": "reject"}})
+    with pytest.raises(pipeline.PipelineError, match="damaged"):
+        review.load(pid)

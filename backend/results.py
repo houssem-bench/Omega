@@ -7,7 +7,7 @@ import io
 from backend import documents, pipeline, review
 
 OUTCOMES = {"accepted": "accepted", "bulk": "accepted in bulk", "rejected": "rejected",
-            "corrected": "corrected", "pending": ""}
+            "corrected": "corrected", "pending": "", "added": "added by practitioner"}
 CERTAINTY = ["ReportedFact", "ReasonableInference", "ClinicalHypothesis", "Uncertain"]
 
 
@@ -22,6 +22,9 @@ def _rows(pid: str) -> tuple[list[dict], bool]:
         outcome = {"accept": "bulk" if d.get("bulk") else "accepted", "reject": "rejected",
                    "correct": "corrected"}.get(d.get("verdict"), "pending")
         rows.append({"s": s, "d": d, "outcome": outcome})
+    for d in decisions.values():
+        if d["verdict"] == "add":
+            rows.append({"s": {**d["statement"], "verified": True}, "d": d, "outcome": "added"})
     return rows, any(t.get("badge") == "sample" for t in snap["trace"])
 
 
@@ -32,8 +35,10 @@ def _count(rows: list[dict], name: str) -> dict:
 
 def summary(pid: str) -> dict:
     rows, sample = _rows(pid)
+    added = sum(r["outcome"] == "added" for r in rows)
+    rows = [r for r in rows if r["outcome"] != "added"]  # not extracted, so not part of the rates
     docs = dict.fromkeys(r["s"]["source"] for r in rows)
-    return {"sample": sample, "total": _count(rows, "All"),
+    return {"added": added, "sample": sample, "total": _count(rows, "All"),
             "by_document": [_count([r for r in rows if r["s"]["source"] == d], documents.NAMES.get(d, d)) for d in docs],
             "by_certainty": [_count([r for r in rows if r["s"]["status"] == c], c) for c in CERTAINTY]}
 

@@ -10,6 +10,7 @@ from pydantic import ValidationError
 
 from backend import config, pipeline, reason
 from backend.onto import statements as st
+from backend.onto.shared import RELATIONS
 from backend.onto.shared.values import VALUES
 from backend.schema import StatementX
 
@@ -32,6 +33,7 @@ def _marked(state: dict, decisions: dict[str, dict]) -> dict:
     for s in out["statements"]:
         s["key"] = key_of(s)
         d = decisions.get(s["key"]) if reviewable(s) else None
+        d = None if d and d["verdict"] == "add" else d  # an added fact marks itself, not a source's
         s["review"] = d["verdict"] if d else None
     return out
 
@@ -59,10 +61,61 @@ def apply(state: dict, decisions: dict[str, dict], strict: str | None = None) ->
                 s["stale"] = f"Correction not applied: {e}"
     for s in out["statements"]:
         s.pop("was", None)
-    if todo:
+    order = st.SESSIONS.index
+    adds = [(k, d["statement"]) for k, d in decisions.items()
+            if d["verdict"] == "add" and order(d["statement"]["session"]) <= order(out["session"])]
+    for k, statement in adds:
+        _append(out, k, statement, strict=k == strict)
+    if todo or adds:
         st.drop_orphans(out, "Not used: rejected in review")
         st._resolve_onsets(out)
     return out
+
+
+def _misfit(state: dict, statement: dict) -> str | None:
+    """Why a fact the practitioner wants to add cannot go into this graph."""
+    try:
+        x = StatementX.model_validate({f: statement[f] for f in FIELDS})
+    except ValidationError as e:
+        return f"The fact is not valid: {e.errors()[0]['msg']}"
+    why = st._problem(state, x)
+    if why:
+        return why
+    if (x.subject, x.predicate, x.object) in st.facts(state):
+        return "That fact is already in the graph."
+    if x.predicate in VALUES and st.value(state, x.subject, x.predicate):
+        return "This item already has that value. Correct the existing statement instead."
+    return None
+
+
+def _append(state: dict, k: str, statement: dict, strict: bool) -> None:
+    why = _misfit(state, statement)
+    if why and strict:
+        raise ValueError(why)
+    dated = next((s["date"] for s in state["statements"] if s["session"] == statement["session"]), "")
+    state["statements"].append({**statement, "id": f"st_{len(state['statements']) + 1:03d}", "key": k,
+                                "date": dated, "rule": None, "derivedFrom": [], "verified": True, "inUse": not why, "note": "", "review": "add",
+                                **({"stale": f"Not applied: {why}"} if why else {})})
+
+
+def add(pid: str, document: str, subject: str, predicate: str, obj: str, status: str, quote: str) -> dict:
+    """A fact the extraction missed. It must quote the document and fit the schema."""
+    have = pipeline.available(pid)
+    sources = pipeline.load(pid, have[-1])["sources"]
+    if document not in sources or not st.quote_found(quote, sources[document]):
+        raise ValueError("That quote is not in the document.")
+    if predicate not in RELATIONS and predicate not in VALUES:
+        raise ValueError("Only relations and values can be added: a new class or item cannot.")
+    session = document if document in st.SESSIONS else st.SESSIONS[0]
+    statement = {"session": session, "source": document, "subject": subject, "predicate": predicate, "object": obj,
+                 "statedBy": "practitioner", "status": status, "quote_fr": quote.strip(), "quote_en": ""}
+    k = key_of(statement)
+    after = load(pid) | {k: {"verdict": "add", "reason": "", "change": None, "statement": statement,
+                             "date": date.today().isoformat()}}
+    apply(effective(pid, session)["graph"], {k: after[k]}, strict=k)  # refuses a fact that does not fit
+    index = {x: effective(pid, x, True, after)["analysis"]["index"] for x in have}
+    save(pid, after)
+    return {"index": index}
 
 
 def _restore_replaced(state: dict, gone: dict) -> None:
@@ -92,7 +145,8 @@ def _correct(state: dict, old: dict, change: dict) -> None:
     why = st._problem(state, x)
     if why:
         old.update(inUse=before[0], note=before[1])
-        raise ValueError(why)
+        gone = x.predicate in RELATIONS and st.kind(state, x.object) is None
+        raise ValueError("The corrected target has no accepted class." if gone else why)
     new = {**old, **x.model_dump(), "id": f"st_{len(state['statements']) + 1:03d}", "inUse": True, "note": "",
            "review": "correct", "replaces": old["key"]}
     new.pop("was", None)
@@ -111,10 +165,23 @@ def load(pid: str) -> dict[str, dict]:
         return {}
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
-        assert isinstance(data, dict)
+        assert isinstance(data, dict) and all(_well_formed(d) for d in data.values())
     except (OSError, ValueError, AssertionError) as e:
         raise pipeline.PipelineError(f"The saved review decisions are damaged: reviews/{pid}.json") from e
     return data
+
+
+def _well_formed(d) -> bool:
+    if not isinstance(d, dict) or d.get("verdict") not in ("accept", "reject", "correct", "add"):
+        return False
+    if d["verdict"] == "reject":
+        return isinstance(d.get("reason"), str)
+    if d["verdict"] == "correct":
+        return isinstance(d.get("change"), dict) and {"object", "status"} <= d["change"].keys()
+    if d["verdict"] == "add":
+        s = d.get("statement")
+        return isinstance(s, dict) and {"session", *FIELDS} <= s.keys() and s["session"] in st.SESSIONS
+    return True
 
 
 def save(pid: str, decisions: dict[str, dict]) -> None:
@@ -188,6 +255,8 @@ def accept(pid: str, keys: list[str]) -> int:
 def _proposed(pid: str, key: str, verdict: str, reason_text: str, change: dict | None) -> tuple[dict, dict]:
     """The decisions as they are and as they would be. Raises if the new one is not acceptable."""
     before = load(pid)
+    if verdict == "undo" and before.get(key, {}).get("verdict") == "add":
+        return before, {k: d for k, d in before.items() if k != key}
     raw = {x: _marked(pipeline.load(pid, x)["graph"], {}) for x in pipeline.available(pid)}
     holding = {x: s for x, g in raw.items() for s in g["statements"] if s["key"] == key}
     if not holding:
