@@ -1,4 +1,4 @@
-import type { Carto, DocDetail, DocSummary, Graph, Knowledge, ReviewSummary, Person, PersonVersion, StreamEvent, Trace } from './types'
+import type { Carto, DocDetail, DocSummary, Graph, Knowledge, ReviewSummary, Effect, Person, PersonVersion, StreamEvent, Trace } from './types'
 
 export type Review = {
   key: string; verdict: 'accept' | 'reject' | 'correct' | 'undo'; reason?: string
@@ -46,6 +46,9 @@ export const api = {
   acceptAll: (keys: string[]) => send(`/${PID}/reviews/accept`, {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ keys }),
   }),
+  preview: (body: Review) => send(`/${PID}/reviews/preview`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+  }).then((r) => r.json() as Promise<Effect>),
   results: () => get<ReviewSummary>(`/${PID}/reviews/summary`),
   exportUrl: `${BASE}/${PID}/reviews/export`,
   reset: () => send(`/${PID}/reset`, { method: 'POST' }),

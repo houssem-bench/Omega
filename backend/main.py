@@ -123,19 +123,28 @@ class Decision(BaseModel):
     change: dict[str, str] | None = None
 
 
-@app.post("/participants/{pid}/reviews")
-def add_review(pid: str, d: Decision):
+def _deciding(pid: str, act, d: Decision):
     participant(pid)
     if not BUSY.acquire(blocking=False):
         raise HTTPException(409, "Something else is being processed. Try again in a moment.")
     try:
-        return review.decide(pid, d.key, d.verdict, d.reason, d.change)
+        return act(pid, d.key, d.verdict, d.reason, d.change)
     except KeyError:
         raise HTTPException(404, "This statement no longer exists.")
     except ValueError as e:
         raise HTTPException(400, str(e))
     finally:
         BUSY.release()
+
+
+@app.post("/participants/{pid}/reviews")
+def add_review(pid: str, d: Decision):
+    return _deciding(pid, review.decide, d)
+
+
+@app.post("/participants/{pid}/reviews/preview")
+def preview_review(pid: str, d: Decision):
+    return _deciding(pid, review.preview, d)
 
 
 @app.get("/participants/{pid}/reviews/summary")

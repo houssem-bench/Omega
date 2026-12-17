@@ -16,7 +16,7 @@ from backend.schema import StatementX
 FIELDS = ["subject", "predicate", "object", "statedBy", "status", "source", "quote_fr", "quote_en"]
 
 
-def key(s: dict) -> str:
+def key_of(s: dict) -> str:
     """Names a statement by what it says, so a decision still matches after a rebuild."""
     parts = [s[f] for f in ("session", "source", "subject", "predicate", "object")] + [st.normalise(s["quote_fr"])]
     return hashlib.sha1("|".join(parts).encode("utf-8")).hexdigest()[:16]
@@ -30,7 +30,7 @@ def _marked(state: dict, decisions: dict[str, dict]) -> dict:
     """A copy where each statement carries its key and the decision taken on it. Nothing else changes."""
     out = copy.deepcopy(state)
     for s in out["statements"]:
-        s["key"] = key(s)
+        s["key"] = key_of(s)
         d = decisions.get(s["key"]) if reviewable(s) else None
         s["review"] = d["verdict"] if d else None
     return out
@@ -96,7 +96,7 @@ def _correct(state: dict, old: dict, change: dict) -> None:
     new = {**old, **x.model_dump(), "id": f"st_{len(state['statements']) + 1:03d}", "inUse": True, "note": "",
            "review": "correct", "replaces": old["key"]}
     new.pop("was", None)
-    new["key"] = key(new)
+    new["key"] = key_of(new)
     state["statements"].append(new)
 
 
@@ -129,12 +129,12 @@ def save(pid: str, decisions: dict[str, dict]) -> None:
 _MEMO: dict[tuple, dict] = {}
 
 
-def effective(pid: str, session: str, strict: bool = False) -> dict | None:
+def effective(pid: str, session: str, strict: bool = False, decisions: dict | None = None) -> dict | None:
     """The saved version of a session with the decisions applied and reasoned again.
 
     If reasoning fails, pages still get the saved version with a warning, so a decision can be undone."""
     snap = pipeline.load(pid, session)
-    decisions = load(pid)
+    decisions = load(pid) if decisions is None else decisions
     if snap is None or not decisions:
         return snap
     changing = {k: d for k, d in decisions.items() if d["verdict"] != "accept"}
@@ -142,8 +142,9 @@ def effective(pid: str, session: str, strict: bool = False) -> dict | None:
         return {**snap, "graph": _marked(snap["graph"], decisions)}
     k = (str(pipeline.snapshot_path(pid, session)), pipeline.snapshot_path(pid, session).stat().st_mtime_ns,
          json.dumps(changing, sort_keys=True))
-    if k in _MEMO:
-        return _with_accepted(_MEMO[k], decisions)
+    hit = _MEMO.get(k)  # one read: another request may clear the memo meanwhile
+    if hit:
+        return _with_accepted(hit, decisions)
     graph = apply(snap["graph"], changing)
     analysis = reason.analyse(graph, pid)
     steps = [{**s, "badge": "local"} for s in analysis.pop("steps")]
@@ -155,7 +156,7 @@ def effective(pid: str, session: str, strict: bool = False) -> dict | None:
         return {**snap, "graph": _marked(snap["graph"], decisions), "warning": message}
     have = pipeline.available(pid)
     at = have.index(session)
-    diff = pipeline.compare(effective(pid, have[at - 1], strict), graph, analysis) if at else snap["diff"]
+    diff = pipeline.compare(effective(pid, have[at - 1], strict, decisions), graph, analysis) if at else snap["diff"]
     trace = [t for t in snap["trace"] if t.get("prompt") or t["name"] == "PDF parse"] + steps
     if len(_MEMO) > 30:
         _MEMO.clear()
@@ -184,12 +185,11 @@ def accept(pid: str, keys: list[str]) -> int:
     return len(fresh)
 
 
-def decide(pid: str, key: str, verdict: str, reason_text: str = "", change: dict | None = None) -> dict:
-    """Record one decision. If the graph cannot be rebuilt with it, it is not kept."""
+def _proposed(pid: str, key: str, verdict: str, reason_text: str, change: dict | None) -> tuple[dict, dict]:
+    """The decisions as they are and as they would be. Raises if the new one is not acceptable."""
     before = load(pid)
-    have = pipeline.available(pid)
-    raw = {session: _marked(pipeline.load(pid, session)["graph"], {}) for session in have}
-    holding = {session: s for session, g in raw.items() for s in g["statements"] if s["key"] == key}
+    raw = {x: _marked(pipeline.load(pid, x)["graph"], {}) for x in pipeline.available(pid)}
+    holding = {x: s for x, g in raw.items() for s in g["statements"] if s["key"] == key}
     if not holding:
         raise KeyError(key)
     if not all(reviewable(s) for s in holding.values()):
@@ -206,12 +206,31 @@ def decide(pid: str, key: str, verdict: str, reason_text: str = "", change: dict
         after[key] = {"verdict": verdict, "reason": reason_text, "change": change if verdict == "correct" else None,
                       "date": date.today().isoformat()}
     if verdict == "correct":
-        for session in holding:
-            apply(raw[session], after, strict=key)  # refuses a correction that does not fit
+        for x in holding:
+            apply(raw[x], after, strict=key)  # refuses a correction that does not fit
+    return before, after
+
+
+def decide(pid: str, key: str, verdict: str, reason_text: str = "", change: dict | None = None) -> dict:
+    """Record one decision. It is saved only once the graph has been rebuilt with it."""
+    _, after = _proposed(pid, key, verdict, reason_text, change)
+    index = {x: effective(pid, x, verdict != "undo", after)["analysis"]["index"] for x in pipeline.available(pid)}
     save(pid, after)
-    try:
-        index = {x: effective(pid, x, strict=verdict != "undo")["analysis"]["index"] for x in have}
-    except Exception:
-        save(pid, before)
-        raise
     return {"index": index}
+
+
+def preview(pid: str, key: str, verdict: str, reason_text: str = "", change: dict | None = None) -> dict:
+    """What a decision would change in the latest version. Nothing is saved."""
+    _, after = _proposed(pid, key, verdict, reason_text or "preview", change)
+    latest = pipeline.available(pid)[-1]
+    now, then = effective(pid, latest), effective(pid, latest, True, after)
+    label = lambda e: now["graph"]["entities"].get(e, {}).get("label", e)
+    live = lambda v: {s.get("key") or key_of(s): s for s in v["graph"]["statements"] if s["inUse"] and reviewable(s)}
+    was, will = live(now), live(then)
+    loops = lambda v: {tuple(l["nodes"]) for l in v["analysis"]["loops"]}
+    named = lambda found: [[label(n) for n in nodes] for nodes in sorted(found)]
+    return {"index": [now["analysis"]["index"]["value"], then["analysis"]["index"]["value"]],
+            "removed": [{"subject": label(s["subject"]), "predicate": s["predicate"], "object": label(s["object"])}
+                        for k, s in was.items() if k not in will],
+            "loops_broken": named(loops(now) - loops(then)), "loops_formed": named(loops(then) - loops(now))}
+

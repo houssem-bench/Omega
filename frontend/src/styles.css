@@ -209,3 +209,5 @@ td, th { padding: 4px 6px 4px 0; border-bottom: 1px solid var(--line); }
 .results th, .results td { text-align: right; padding: 6px 8px; border-bottom: 1px solid var(--line); }
 .results th:first-child, .results td:first-child { text-align: left; }
 .results a.primary { display: inline-block; text-decoration: none; }
+.effect { margin-top: 6px; }
+.effect small { display: block; }

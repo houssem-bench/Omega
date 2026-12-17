@@ -14,7 +14,7 @@ def pick(g, predicate, obj=None):
 
 
 def no(g, s, why="wrong"):
-    return {review.key(s): {"verdict": "reject", "reason": why, "change": None, "date": "2026-01-02"}}
+    return {review.key_of(s): {"verdict": "reject", "reason": why, "change": None, "date": "2026-01-02"}}
 
 
 def test_reject_keeps_the_statement_but_drops_the_fact():
@@ -27,7 +27,7 @@ def test_reject_keeps_the_statement_but_drops_the_fact():
 
 def test_accept_changes_nothing_but_the_mark():
     g = small("a type Feeling", "b type Feeling", fact("a causes b", status="ClinicalHypothesis"))
-    d = {review.key(pick(g, "causes")): {"verdict": "accept", "reason": "", "change": None, "date": "x"}}
+    d = {review.key_of(pick(g, "causes")): {"verdict": "accept", "reason": "", "change": None, "date": "x"}}
     s = pick(review.apply(g, d), "causes")
     assert s["review"] == "accept" and s["status"] == "ClinicalHypothesis" and s["inUse"]
 
@@ -48,7 +48,7 @@ def test_rejecting_a_new_value_brings_the_old_one_back():
 
 def test_correction_is_a_new_practitioner_statement():
     g = small("a type Feeling", "a intensity mild")
-    d = {review.key(pick(g, "intensity")): {"verdict": "correct", "reason": "", "date": "x",
+    d = {review.key_of(pick(g, "intensity")): {"verdict": "correct", "reason": "", "date": "x",
                                             "change": {"object": "severe", "status": "ReportedFact"}}}
     out = review.apply(g, d)
     assert st.value(out, "a", "intensity") == "severe" and pick(out, "intensity", "severe")["statedBy"] == "practitioner"
@@ -57,7 +57,7 @@ def test_correction_is_a_new_practitioner_statement():
 
 def test_a_correction_outside_the_schema_is_refused():
     g = small("a type Feeling", "a intensity mild")
-    d = {review.key(pick(g, "intensity")): {"verdict": "correct", "reason": "", "date": "x",
+    d = {review.key_of(pick(g, "intensity")): {"verdict": "correct", "reason": "", "date": "x",
                                             "change": {"object": "huge", "status": "ReportedFact"}}}
     with pytest.raises(ValueError, match="huge"):
         review.apply(g, d, strict=next(iter(d)))
@@ -117,7 +117,7 @@ def test_review_endpoint(demo):
 
 
 def correct(g, s, obj, status="ReportedFact"):
-    return {review.key(s): {"verdict": "correct", "reason": "", "date": "x", "change": {"object": obj, "status": status}}}
+    return {review.key_of(s): {"verdict": "correct", "reason": "", "date": "x", "change": {"object": obj, "status": status}}}
 
 
 def later(old, *raw):

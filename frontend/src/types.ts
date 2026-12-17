@@ -102,3 +102,8 @@ export type ReviewRow = {
   name: string; statements: number; accepted: number; bulk: number; rejected: number; corrected: number; pending: number
 }
 export type ReviewSummary = { sample: boolean; total: ReviewRow; by_document: ReviewRow[]; by_certainty: ReviewRow[] }
+
+export type Effect = {
+  index: (number | null)[]; removed: { subject: string; predicate: string; object: string }[]
+  loops_broken: string[][]; loops_formed: string[][]
+}

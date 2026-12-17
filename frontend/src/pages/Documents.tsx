@@ -3,7 +3,7 @@ import { api, Review } from '../api'
 import { say } from '../Panels'
 import type { PageProps } from '../sections'
 import Results from './Results'
-import { DocDetail, DocStatement, DocSummary, STATUS_NAME } from '../types'
+import { DocDetail, DocStatement, DocSummary, Effect, STATUS_NAME } from '../types'
 
 const open_ = (s: DocStatement) => s.inUse && !s.review && !s.replaces
 const doubtful = (s: DocStatement) => s.verified === false || s.status === 'ClinicalHypothesis' || s.status === 'Uncertain'
@@ -135,6 +135,11 @@ function Card({ s, busy, on, review, pick, at }: {
   const [why, setWhy] = useState('')
   const [object, setObject] = useState(s.object)
   const [status, setStatus] = useState(s.status)
+  const [effect, setEffect] = useState<Effect | string | null>(null)
+  const show = () => {
+    setEffect('Working it out...')
+    api.preview({ key: s.key, verdict: 'reject' }).then(setEffect, (e) => setEffect(e.message))
+  }
   const names: Record<string, string> = { [s.subject]: s.subject_label, [s.object]: s.object_label }
   const send = async (body: Omit<Review, 'key'>) => { if (await review({ key: s.key, ...body })) setOpen('') }
 
@@ -161,8 +166,17 @@ function Card({ s, busy, on, review, pick, at }: {
         <div className="form">
           <input autoFocus placeholder="Reason" aria-label="Reason" value={why} onChange={(e) => setWhy(e.target.value)} />
           <button className="primary" disabled={busy || !why.trim()} onClick={() => send({ verdict: 'reject', reason: why })}>Reject</button>
+          <button className="link" onClick={show}>Show effect</button>
         </div>
       )}
+      {open === 'reject' && effect && (typeof effect === 'string' ? <small>{effect}</small> : (
+        <div className="effect">
+          <small>Index {effect.index[0]} &rarr; {effect.index[1]}</small>
+          {effect.loops_broken.map((l) => <small key={'b' + l}>Loop broken: {l.join(' \u2192 ')}</small>)}
+          {effect.loops_formed.map((l) => <small key={'f' + l}>Loop formed: {l.join(' \u2192 ')}</small>)}
+          {effect.removed.map((r, i) => <small key={i}>Removed: {say(r, (x) => x)}</small>)}
+        </div>
+      ))}
       {open === 'correct' && (
         <div className="form">
           <select aria-label="Corrected value" value={object} onChange={(e) => setObject(e.target.value)}>

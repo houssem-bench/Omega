@@ -18,7 +18,7 @@ def _rows(pid: str) -> tuple[list[dict], bool]:
     for s in snap["graph"]["statements"]:
         if not review.reviewable(s):
             continue
-        d = decisions.get(review.key(s), {})
+        d = decisions.get(review.key_of(s), {})
         outcome = {"accept": "bulk" if d.get("bulk") else "accepted", "reject": "rejected",
                    "correct": "corrected"}.get(d.get("verdict"), "pending")
         rows.append({"s": s, "d": d, "outcome": outcome})
