@@ -194,12 +194,16 @@ def withdraw(state: dict, raw_list: list, session: str, sources: dict, date: str
         for s in hits:
             s.update(inUse=False, note=f"Withdrawn in {session}: {x.reason}")
         _record(state, x, session, sources, date).update(inUse=False, note=f"Withdrawal: {x.reason}")
-    # A relation or value of something that no longer has a class cannot stay in use.
+    drop_orphans(state, f"Not used: the item was withdrawn in {session}")
+    _resolve_onsets(state)
+
+
+def drop_orphans(state: dict, note: str) -> None:
+    """A relation or value of something that no longer has a class cannot stay in use."""
     gone = {e for e in state["entities"] if kind(state, e) is None}
     for s in used(state):
         if s["subject"] in gone or s["object"] in gone and s["predicate"] in RELATIONS:
-            s.update(inUse=False, note=f"Not used: the item was withdrawn in {session}")
-    _resolve_onsets(state)
+            s.update(inUse=False, note=note)
 
 
 def start(data: dict, sources: dict, date: str) -> dict:
