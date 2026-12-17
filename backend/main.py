@@ -7,10 +7,10 @@ import threading
 from typing import Literal
 
 from fastapi import FastAPI, File, HTTPException, UploadFile
-from fastapi.responses import JSONResponse, StreamingResponse
+from fastapi.responses import JSONResponse, Response, StreamingResponse
 from pydantic import BaseModel
 
-from backend import config, documents, knowledge, pipeline, reason, review, view
+from backend import config, documents, knowledge, pipeline, results, reason, review, view
 from backend.llm.client import LLMError
 from backend.onto.shared.values import STATUS_WEIGHT
 from backend.pipeline import PipelineError
@@ -136,6 +136,19 @@ def add_review(pid: str, d: Decision):
         raise HTTPException(400, str(e))
     finally:
         BUSY.release()
+
+
+@app.get("/participants/{pid}/reviews/summary")
+def review_summary(pid: str):
+    participant(pid)
+    return results.summary(pid)
+
+
+@app.get("/participants/{pid}/reviews/export")
+def review_export(pid: str):
+    participant(pid)
+    return Response(results.export(pid), media_type="text/csv; charset=utf-8",
+                    headers={"Content-Disposition": 'attachment; filename="reviews.csv"'})
 
 
 class Accept(BaseModel):

@@ -178,7 +178,7 @@ def accept(pid: str, keys: list[str]) -> int:
               for s in _marked(pipeline.load(pid, session)["graph"], {})["statements"] if reviewable(s) and s["inUse"]}
     fresh = [k for k in dict.fromkeys(keys) if k in usable and k not in decisions]
     for k in fresh:
-        decisions[k] = {"verdict": "accept", "reason": "", "change": None, "date": date.today().isoformat()}
+        decisions[k] = {"verdict": "accept", "reason": "", "change": None, "bulk": True, "date": date.today().isoformat()}
     if fresh:
         save(pid, decisions)
     return len(fresh)

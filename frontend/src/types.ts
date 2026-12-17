@@ -97,3 +97,8 @@ export type Knowledge = {
   values: Record<string, string[]>
   rules: { id: string; family: string; cap: string; sentence: string; swrl: string }[]
 }
+
+export type ReviewRow = {
+  name: string; statements: number; accepted: number; bulk: number; rejected: number; corrected: number; pending: number
+}
+export type ReviewSummary = { sample: boolean; total: ReviewRow; by_document: ReviewRow[]; by_certainty: ReviewRow[] }

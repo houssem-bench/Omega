@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { api, Review } from '../api'
 import { say } from '../Panels'
 import type { PageProps } from '../sections'
+import Results from './Results'
 import { DocDetail, DocStatement, DocSummary, STATUS_NAME } from '../types'
 
 const open_ = (s: DocStatement) => s.inUse && !s.review && !s.replaces
@@ -18,6 +19,7 @@ export default function Documents({ onChanged }: PageProps) {
   const [doc, setDoc] = useState<DocDetail | null>(null)
   const [picked, setPicked] = useState<string[]>([])
   const [filter, setFilter] = useState(FILTERS[0])
+  const [results, setResults] = useState(false)
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
   const cards = useRef<Record<string, HTMLDivElement | null>>({})
@@ -71,19 +73,23 @@ export default function Documents({ onChanged }: PageProps) {
   const clear = shown.filter((s) => open_(s) && !doubtful(s) && s.status === 'ReportedFact')
 
   return (
-    <div className="docs">
+    <div className={results ? 'docs wide' : 'docs'}>
       <section className="card pad doclist">
         <h3>Documents</h3>
         {list.map((d) => (
-          <button key={d.id} className={d.id === id ? 'on' : ''} onClick={() => setId(d.id)}>
+          <button key={d.id} className={!results && d.id === id ? 'on' : ''} onClick={() => { setResults(false); setId(d.id) }}>
             <b>{d.name}</b>
             <small>{d.reviewed} of {d.statements} reviewed{d.unverified > 0 && `, ${d.unverified} unverified`}</small>
             <progress value={d.reviewed} max={d.statements || 1} aria-label={`${d.name} review progress`} />
           </button>
         ))}
+        <button className={results ? 'on' : ''} onClick={() => setResults(true)}><b>Review results</b></button>
         <p className="mini">Reviews change the graph and index. The written cartography is not rewritten.</p>
       </section>
 
+      {results && <Results />}
+
+      {!results && <>
       <section className="card pad doctext">
         <h3>{doc?.name ?? 'Loading...'}</h3>
         <div className="text">
@@ -116,6 +122,7 @@ export default function Documents({ onChanged }: PageProps) {
         {shown.filter((s) => unlocated.has(s.id)).map(card)}
         {doc && shown.length === 0 && <p className="mini">Nothing left here.</p>}
       </section>
+      </>}
     </div>
   )
 }
