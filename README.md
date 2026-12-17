@@ -172,6 +172,16 @@ Status weights: reported fact 1.0, reasonable inference 0.7, clinical hypothesis
 | protectsAgainst: recognised anger and guilt | dropped: a hypothesis with no supporting quote |
 | psyche levels, link strength, link certainty | removed; certainty is now on statements |
 
+## Documents and Knowledge
+
+**Documents** shows each source of the participant with the quoted passages highlighted. Each statement can be accepted, rejected (with a reason) or corrected. Accepting only records that it was checked: the status does not change. A rejection or correction is applied on top of the saved graph, which is then reasoned again without calling Claude.
+
+Decisions are saved in `reviews/participant_01.json` (not in Git) and survive `make precompute`. The written cartography is not rewritten, and the next session's prompts (P4) do not see rejections; the decisions still apply to the result.
+
+**Knowledge** is a read-only browser of the shared schema: classes by axis, relations, value lists and the shared rules in plain English. It shows the few correspondences with outside ontologies that exist today.
+
+To add a section, create a page in `frontend/src/pages/` and add one line to `frontend/src/sections.ts`.
+
 ## Known limits
 
 - One participant and at most three sessions.

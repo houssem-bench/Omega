@@ -1,4 +1,4 @@
-import type { Carto, DocDetail, DocSummary, Graph, Person, PersonVersion, StreamEvent, Trace } from './types'
+import type { Carto, DocDetail, DocSummary, Graph, Knowledge, Person, PersonVersion, StreamEvent, Trace } from './types'
 
 export type Review = {
   key: string; verdict: 'accept' | 'reject' | 'correct' | 'undo'; reason?: string
@@ -34,6 +34,10 @@ export const api = {
   carto: (s: string) => get<Carto>(`/${PID}/cartography?session=${s}`),
   personVersion: () => get<PersonVersion>(`/${PID}/participant-version`),
   trace: (s: string) => get<Trace>(`/${PID}/trace?session=${s}`),
+  knowledge: () => (fetch('/api/knowledge').then(async (r) => {
+    if (!r.ok) throw await problem(r)
+    return r.json()
+  }, () => { throw new Error(DOWN) }) as Promise<Knowledge>),
   documents: () => get<DocSummary[]>(`/${PID}/documents`),
   document: (id: string) => get<DocDetail>(`/${PID}/documents/${id}`),
   review: (body: Review) => send(`/${PID}/reviews`, {

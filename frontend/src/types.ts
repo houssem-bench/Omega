@@ -86,3 +86,14 @@ export type DocStatement = Statement & {
 export type DocDetail = {
   id: string; name: string; segments: { text: string; ids: string[] }[]; statements: DocStatement[]; unlocated: string[]
 }
+
+export type Knowledge = {
+  axes: {
+    id: string; name: string; colour: string
+    classes: { name: string; definition: string; items: string[]; alignment: { term: string; kind: string } | null }[]
+  }[]
+  defined: { name: string; definition: string; items: string[] }[]
+  relations: { name: string; from: string; to: string; meaning: string; inferred: boolean }[]
+  values: Record<string, string[]>
+  rules: { id: string; family: string; cap: string; sentence: string; swrl: string }[]
+}

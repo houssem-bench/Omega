@@ -189,3 +189,16 @@ td, th { padding: 4px 6px 4px 0; border-bottom: 1px solid var(--line); }
 .acts, .form { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
 .acts button { border: 1px solid var(--line); border-radius: 14px; padding: 2px 10px; font-size: 11px; }
 .form input, .form select { flex: 1; min-width: 0; border: 1px solid var(--line); border-radius: 8px; padding: 5px 8px; font: inherit; }
+
+/* Knowledge */
+.know { display: flex; flex-direction: column; gap: 10px; flex: 1; }
+.know > .pills { align-self: flex-start; }
+.axes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; align-items: start; }
+.entry { padding: 8px 0; border-bottom: 1px solid var(--line); }
+.entry:last-child { border-bottom: 0; }
+.entry p { margin: 2px 0; color: var(--text); }
+.entry .align { font-size: 11px; color: var(--violet); }
+.entry code { font-size: 11px; overflow-wrap: anywhere; }
+.know .used { color: var(--deep); font-weight: 600; }
+.know table { width: 100%; border-collapse: collapse; }
+.know th, .know td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--line); }
