@@ -10,7 +10,7 @@ from fastapi import FastAPI, File, HTTPException, UploadFile
 from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import BaseModel
 
-from backend import config, pipeline, reason, review, view
+from backend import config, documents, pipeline, reason, review, view
 from backend.llm.client import LLMError
 from backend.onto.shared.values import STATUS_WEIGHT
 from backend.pipeline import PipelineError
@@ -95,6 +95,19 @@ def trace(pid: str, session: str | None = None):
             "statements": s["graph"]["statements"], "schema": view.schema(),
             "weights": STATUS_WEIGHT, "formula": reason.index.__doc__,
             "index": {k: review.effective(pid, k)["analysis"]["index"] for k in pipeline.available(pid)}}
+
+
+@app.get("/participants/{pid}/documents")
+def document_list(pid: str):
+    return documents.listing(snap(pid, None))
+
+
+@app.get("/participants/{pid}/documents/{doc}")
+def document(pid: str, doc: str):
+    s = snap(pid, None)
+    if doc not in s["sources"]:
+        raise HTTPException(404, "Unknown document")
+    return documents.detail(s, doc)
 
 
 class Decision(BaseModel):
