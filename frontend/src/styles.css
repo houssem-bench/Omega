@@ -174,3 +174,18 @@ td, th { padding: 4px 6px 4px 0; border-bottom: 1px solid var(--line); }
   .carto { grid-column: 1 / -1; min-height: 340px; }
   .how { grid-template-columns: 1fr; }
 }
+
+/* Documents */
+.docs { display: grid; grid-template-columns: 210px minmax(0, 1fr) 380px; gap: 10px; flex: 1; min-height: 0; }
+.docs > section { overflow: auto; min-height: 0; }
+.doclist > button { display: block; width: 100%; text-align: left; padding: 8px 10px; border-radius: 10px; margin-bottom: 4px; }
+.doclist > button.on { background: #efeafd; }
+.doctext .text { white-space: pre-wrap; line-height: 1.65; }
+.doctext mark { background: #efe7ff; color: inherit; cursor: pointer; border-radius: 3px; }
+.doctext mark.on { background: #ffe39a; }
+.docfacts .st { padding: 9px 8px; border-bottom: 1px solid var(--line); border-radius: 8px; }
+.st.picked { outline: 2px solid #8a63e6; }
+.st .say { display: block; font-weight: 700; text-align: left; padding: 0; }
+.acts, .form { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+.acts button { border: 1px solid var(--line); border-radius: 14px; padding: 2px 10px; font-size: 11px; }
+.form input, .form select { flex: 1; min-width: 0; border: 1px solid var(--line); border-radius: 8px; padding: 5px 8px; font: inherit; }

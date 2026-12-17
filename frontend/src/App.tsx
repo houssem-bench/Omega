@@ -5,6 +5,7 @@ import GraphView from './GraphView'
 import HowItWorks, { Badge } from './HowItWorks'
 import Icon from './Icon'
 import { DiffBox, Drawer, Gauge, Insight } from './Panels'
+import { SECTIONS } from './sections'
 import { Carto, day, EVENT_COLOUR, Graph, Person, PersonVersion, SESSION_NAME, StreamEvent, when } from './types'
 
 const NAV = [
@@ -19,6 +20,8 @@ export default function App() {
   const [tab, setTab] = useState<'participant' | 'how'>('participant')
   const [p, setP] = useState<Person | null>(null)
   const [session, setSession] = useState('')
+  const [section, setSection] = useState('Participants')
+  const [version_, setVersion] = useState(0) // bumped when a review changes the graph
   const [graph, setGraph] = useState<Graph | null>(null)
   const [carto, setCarto] = useState<Carto | null>(null)
   const [pv, setPv] = useState<PersonVersion | null>(null)
@@ -60,7 +63,12 @@ export default function App() {
       })
       .catch((e) => { if (on) setErr(e.message) })
     return () => { on = false }
-  }, [session])
+  }, [session, version_])
+
+  const changed = useCallback(() => {
+    setVersion((v) => v + 1)
+    refresh(session)
+  }, [refresh, session])
 
   const no3D = useCallback(() => setMode('2d'), [])
   const label = useCallback((id: string) => graph?.nodes.find((n) => n.id === id)?.label ?? id, [graph])
@@ -119,6 +127,7 @@ export default function App() {
   }
   if (!p || !graph || !carto) return <div className="fatal"><p>Loading...</p></div>
 
+  const Page = SECTIONS[section]
   const shown = graph.session
   const idx = graph.analysis.index
   const before = p.sessions[p.sessions.indexOf(shown) - 1]
@@ -144,8 +153,9 @@ export default function App() {
         <div className="logo"><span className="omega">Ω</span><span>OMEGA<small>HUMAN</small></span></div>
         <nav>
           {NAV.map(([i, t]) => (
-            <button key={t} className={t === 'Participants' ? 'on' : ''} disabled={t !== 'Participants'}
-              title={t === 'Participants' ? '' : NOT_HERE} onClick={() => setTab('participant')}><Icon n={i} />{t}</button>
+            <button key={t} className={t === section ? 'on' : ''} disabled={t !== 'Participants' && !SECTIONS[t]}
+              title={t === 'Participants' || SECTIONS[t] ? '' : NOT_HERE}
+              onClick={() => { setSection(t); setTab('participant') }}><Icon n={i} />{t}</button>
           ))}
         </nav>
         <div className="me"><span className="avatar">{p.practitioner.initials}</span><span>{p.practitioner.name}<small>{p.practitioner.role}</small></span></div>
@@ -157,9 +167,11 @@ export default function App() {
         <header>
           <div className="who"><h1>{p.name}</h1><small>{p.age} years &bull; {p.code}</small></div>
           <div className="tabs">
+            {!Page && <>
             <button className={tab === 'participant' ? 'on' : ''} onClick={() => setTab('participant')}>Participant</button>
             <button className={tab === 'how' ? 'on' : ''} onClick={() => setTab('how')}>How it works</button>
             {['Summary', 'Treatments', 'Follow-up', 'Documents'].map((t) => <button key={t} disabled title={NOT_HERE}>{t}</button>)}
+            </>}
           </div>
           <div className="right">
             <Icon n="search" /><Icon n="bell" /><span className="avatar">{p.practitioner.initials}</span>
@@ -168,8 +180,9 @@ export default function App() {
         </header>
         {err && <div className="error bar">{err}<button onClick={() => setErr('')} aria-label="Close"><Icon n="close" s={14} /></button></div>}
 
-        {tab === 'how' && <HowItWorks session={shown} graph={graph} />}
-        {tab === 'participant' && (
+        {Page && <Page person={p} onChanged={changed} />}
+        {!Page && tab === 'how' && <HowItWorks session={shown} graph={graph} />}
+        {!Page && tab === 'participant' && (
           <>
             <div className="grid">
               <div className="col left">

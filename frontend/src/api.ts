@@ -1,4 +1,9 @@
-import type { Carto, Graph, Person, PersonVersion, StreamEvent, Trace } from './types'
+import type { Carto, DocDetail, DocSummary, Graph, Person, PersonVersion, StreamEvent, Trace } from './types'
+
+export type Review = {
+  key: string; verdict: 'accept' | 'reject' | 'correct' | 'undo'; reason?: string
+  change?: { object: string; status: string }
+}
 
 const BASE = '/api/participants'
 export const PID = 'participant_01'
@@ -29,6 +34,11 @@ export const api = {
   carto: (s: string) => get<Carto>(`/${PID}/cartography?session=${s}`),
   personVersion: () => get<PersonVersion>(`/${PID}/participant-version`),
   trace: (s: string) => get<Trace>(`/${PID}/trace?session=${s}`),
+  documents: () => get<DocSummary[]>(`/${PID}/documents`),
+  document: (id: string) => get<DocDetail>(`/${PID}/documents/${id}`),
+  review: (body: Review) => send(`/${PID}/reviews`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+  }),
   reset: () => send(`/${PID}/reset`, { method: 'POST' }),
   /** Sends a session note and reports each step as the server streams it. */
   async addSession(file: File, on: (e: StreamEvent) => void): Promise<string> {

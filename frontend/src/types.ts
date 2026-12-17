@@ -77,3 +77,12 @@ export const when = (n: GNode) =>
   n.age === null ? 'age unknown' : `age ${n.age} • ${n.band ? BAND_NAME[n.band] : 'no band'} • ${n.period ?? 'no period'}`
 export const day = (iso: string) =>
   iso ? new Date(iso + 'T12:00:00').toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) : ''
+
+export type DocSummary = { id: string; name: string; statements: number; reviewed: number; unverified: number }
+export type DocStatement = Statement & {
+  key: string; review: string | null; replaces?: string; subject_label: string; object_label: string
+  options: { id: string; label: string }[]
+}
+export type DocDetail = {
+  id: string; name: string; segments: { text: string; ids: string[] }[]; statements: DocStatement[]; unlocated: string[]
+}

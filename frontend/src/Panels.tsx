@@ -35,7 +35,7 @@ export function Insight(x: {
 
 /** A fact in words: "Poor sleep causes Fatigue". */
 export const say = (f: Fact, label: Label) =>
-  `${label(f.subject)} ${RELATION_NAME[f.predicate] ?? f.predicate + ':'} ${BAND_NAME[f.object] ?? label(f.object)}`
+  `${label(f.subject)} ${f.predicate === 'type' && f.object === 'Event' ? 'is an' : RELATION_NAME[f.predicate] ?? f.predicate + ':'} ${BAND_NAME[f.object] ?? label(f.object)}`
 
 export function DiffBox({ g, label, from, to, onClose }: {
   g: Graph; label: Label; from?: number; to?: number; onClose: () => void
