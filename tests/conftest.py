@@ -27,3 +27,9 @@ def demo(tmp_path_factory):
     after = pipeline.add_session(pid, pipeline.read(pipeline.folder(pid) / "session_03.md"))
     yield {**before, "session_03": after}
     mp.undo()
+
+
+@pytest.fixture(autouse=True)
+def no_saved_reviews(tmp_path, monkeypatch):
+    """Tests never read or write the real review decisions."""
+    monkeypatch.setattr(config, "REVIEWS", tmp_path / "reviews")

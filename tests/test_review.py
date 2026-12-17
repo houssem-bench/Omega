@@ -1,8 +1,10 @@
 import copy
 
 import pytest
+from fastapi.testclient import TestClient
 
 from backend import config, pipeline, reason, review
+from backend.main import app
 from backend.onto import statements as st
 from test_demo import fact, small
 
@@ -65,3 +67,49 @@ def test_a_decision_that_matches_nothing_is_ignored():
     g = small("a type Feeling")
     out = review.apply(g, {"0" * 16: {"verdict": "reject", "reason": "x", "change": None, "date": "x"}})
     assert st.items(out) == ["a"]
+
+
+def causes_key(pid):
+    g = review.apply(pipeline.load(pid, "session_02")["graph"], {})
+    return next(s["key"] for s in g["statements"]
+                if (s["subject"], s["predicate"], s["object"]) == ("anxiety", "causes", "poor_sleep"))
+
+
+def test_rejection_reaches_loops_and_survives_a_reload(demo):
+    pid = pipeline.PARTICIPANT
+    before = review.effective(pid, "session_02")["analysis"]["loops"]
+    review.decide(pid, causes_key(pid), "reject", "not said")
+    after = review.effective(pid, "session_02")["analysis"]["loops"]
+    assert len(after) < len(before) and review.load(pid)
+    assert pipeline.load(pid, "session_02")["analysis"]["loops"] == before   # raw snapshot untouched
+    review.decide(pid, causes_key(pid), "undo")
+    assert review.effective(pid, "session_02")["analysis"]["loops"] == before
+
+
+def test_failed_reasoning_keeps_no_decision(demo, monkeypatch):
+    pid = pipeline.PARTICIPANT
+    k = causes_key(pid)
+    bad = {"steps": [{"name": "Pellet + shared rules", "ok": False, "ms": 0, "result": {}}],
+           "inferred": [], "loops": [], "under_used": [], "central": None, "index": None}
+    monkeypatch.setattr(reason, "analyse", lambda *a, **kw: copy.deepcopy(bad))
+    with pytest.raises(pipeline.PipelineError, match="Pellet"):
+        review.decide(pid, k, "reject", "x")
+    assert review.load(pid) == {}
+
+
+def test_damaged_reviews_file_is_reported():
+    config.REVIEWS.mkdir(parents=True)
+    (config.REVIEWS / "participant_01.json").write_text("{", encoding="utf-8")
+    with pytest.raises(pipeline.PipelineError, match="damaged"):
+        review.load("participant_01")
+
+
+def test_review_endpoint(demo):
+    web = TestClient(app, raise_server_exceptions=False)
+    url = "/participants/participant_01/reviews"
+    k = causes_key(pipeline.PARTICIPANT)
+    assert web.post(url, json={"key": "0" * 16, "verdict": "accept"}).status_code == 404
+    assert web.post(url, json={"key": k, "verdict": "reject"}).status_code == 400      # no reason
+    assert web.post(url, json={"key": k, "verdict": "maybe"}).status_code == 422
+    done = web.post(url, json={"key": k, "verdict": "reject", "reason": "not said"})
+    assert done.status_code == 200 and "session_02" in done.json()["index"]

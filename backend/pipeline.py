@@ -145,6 +145,13 @@ def run_session(pid: str, prev: dict, session: str, notes: str, run: Run, keep: 
     src = {**prev["sources"], session: notes}
     graph = st.update(prev["graph"], data, session, src, profile(pid)["dates"][session])
     analysis = run.reason(graph, pid, new_sqlite(pid, session) if keep else None)
+    return {"session": session, "graph": graph, "analysis": analysis, "cartography": carto,
+            "participant_version": prev["participant_version"], "reading": reading, "diff": compare(prev, graph, analysis),
+            "sources": src, "trace": run.trace}
+
+
+def compare(prev: dict, graph: dict, analysis: dict) -> dict:
+    """What changed since the previous version, loops included."""
     d = st.diff(prev["graph"], graph)
     key = lambda l: tuple(l["nodes"])
     old, new = {key(l): l for l in prev["analysis"]["loops"]}, {key(l): l for l in analysis["loops"]}
@@ -152,8 +159,7 @@ def run_session(pid: str, prev: dict, session: str, notes: str, run: Run, keep: 
         "formed": [list(k) for k in new if k not in old], "broken": [list(k) for k in old if k not in new],
         "weakened": [list(k) for k in new if k in old and new[k]["strength"] < old[k]["strength"]],
         "strengthened": [list(k) for k in new if k in old and new[k]["strength"] > old[k]["strength"]]}
-    return {"session": session, "graph": graph, "analysis": analysis, "cartography": carto,
-            "participant_version": prev["participant_version"], "reading": reading, "diff": d, "sources": src, "trace": run.trace}
+    return d
 
 
 def add_session(pid: str, notes: str, emit=lambda e: None) -> dict:

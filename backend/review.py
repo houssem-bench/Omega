@@ -3,9 +3,12 @@ from __future__ import annotations
 
 import copy
 import hashlib
+import json
+from datetime import date
 
 from pydantic import ValidationError
 
+from backend import config, pipeline, reason
 from backend.onto import statements as st
 from backend.onto.shared.values import VALUES
 from backend.schema import StatementX
@@ -67,6 +70,93 @@ def _correct(state: dict, old: dict, change: dict) -> None:
     if why:
         raise ValueError(why)
     new = {**old, **x.model_dump(), "id": f"st_{len(state['statements']) + 1:03d}", "inUse": True, "note": "",
-           "review": "correct"}
+           "review": "correct", "replaces": old["key"]}
     new["key"] = key(new)
     state["statements"].append(new)
+
+
+# --- Saved decisions ---------------------------------------------------------
+def _file(pid: str):
+    return config.REVIEWS / f"{pid}.json"
+
+
+def load(pid: str) -> dict[str, dict]:
+    path = _file(pid)
+    if not path.exists():
+        return {}
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        assert isinstance(data, dict)
+    except (OSError, ValueError, AssertionError) as e:
+        raise pipeline.PipelineError(f"The saved review decisions are damaged: reviews/{pid}.json") from e
+    return data
+
+
+def save(pid: str, decisions: dict[str, dict]) -> None:
+    path = _file(pid)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(".tmp")
+    tmp.write_text(json.dumps(decisions, ensure_ascii=False, indent=1), encoding="utf-8")
+    tmp.replace(path)
+
+
+# --- The reviewed version ----------------------------------------------------
+_MEMO: dict[tuple, dict] = {}
+
+
+def effective(pid: str, session: str) -> dict | None:
+    """The saved version of a session with the decisions applied and reasoned again."""
+    snap = pipeline.load(pid, session)
+    decisions = load(pid)
+    if snap is None or not decisions:
+        return snap
+    k = (str(pipeline.snapshot_path(pid, session)), pipeline.snapshot_path(pid, session).stat().st_mtime_ns,
+         json.dumps(decisions, sort_keys=True))
+    if k in _MEMO:
+        return _MEMO[k]
+    graph = apply(snap["graph"], decisions)
+    analysis = reason.analyse(graph, pid)
+    steps = [{**s, "badge": "local"} for s in analysis.pop("steps")]
+    failed = next((s["name"] for s in steps if not s["ok"]), None)
+    if failed:
+        raise pipeline.PipelineError(f"The reasoning step '{failed}' failed, so the review could not be applied.")
+    have = pipeline.available(pid)
+    at = have.index(session)
+    diff = pipeline.compare(effective(pid, have[at - 1]), graph, analysis) if at else snap["diff"]
+    trace = [t for t in snap["trace"] if t.get("prompt") or t["name"] == "PDF parse"] + steps
+    if len(_MEMO) > 30:
+        _MEMO.clear()
+    _MEMO[k] = out = {**snap, "graph": graph, "analysis": analysis, "diff": diff, "trace": trace}
+    return out
+
+
+def decide(pid: str, key: str, verdict: str, reason_text: str = "", change: dict | None = None) -> dict:
+    """Record one decision. If the graph cannot be rebuilt with it, it is not kept."""
+    before = load(pid)
+    have = pipeline.available(pid)
+    known = {s["key"]: s for session in have for s in apply(pipeline.load(pid, session)["graph"], before)["statements"]}
+    if key not in known:
+        raise KeyError(key)
+    s = known[key]
+    if s.get("replaces"):
+        raise ValueError("Undo the correction on the original statement instead.")
+    if not reviewable(s):
+        raise ValueError("This statement cannot be reviewed.")
+    reason_text = reason_text.strip()
+    if verdict == "reject" and not reason_text:
+        raise ValueError("Give a reason for rejecting it.")
+    if verdict == "correct" and not (change and change.get("object") and change.get("status")):
+        raise ValueError("Say what the corrected statement should be.")
+    after = dict(before)
+    if verdict == "undo":
+        after.pop(key, None)
+    else:
+        after[key] = {"verdict": verdict, "reason": reason_text, "change": change if verdict == "correct" else None,
+                      "date": date.today().isoformat()}
+    save(pid, after)
+    try:
+        index = {x: effective(pid, x)["analysis"]["index"] for x in have}
+    except Exception:
+        save(pid, before)
+        raise
+    return {"index": index}

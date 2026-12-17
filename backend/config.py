@@ -13,6 +13,7 @@ DATA = ROOT / "data"
 PROMPTS = ROOT / "prompts"
 CACHE = ROOT / "cache"          # saved Claude answers, kept with the project
 RUNTIME = ROOT / "runtime"      # what the running app writes; safe to delete
+REVIEWS = ROOT / "reviews"      # practitioner decisions; kept across rebuilds
 
 
 def get(name: str, default: str = "") -> str:

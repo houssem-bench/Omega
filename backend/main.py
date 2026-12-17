@@ -4,11 +4,13 @@ from __future__ import annotations
 import json
 import queue
 import threading
+from typing import Literal
 
 from fastapi import FastAPI, File, HTTPException, UploadFile
 from fastapi.responses import JSONResponse, StreamingResponse
+from pydantic import BaseModel
 
-from backend import config, pipeline, reason, view
+from backend import config, pipeline, reason, review, view
 from backend.llm.client import LLMError
 from backend.onto.shared.values import STATUS_WEIGHT
 from backend.pipeline import PipelineError
@@ -44,7 +46,7 @@ def snap(pid: str, session: str | None) -> dict:
     session = session or have[-1]
     if session not in have:
         raise HTTPException(404, f"No data for session '{session}'")
-    data = pipeline.load(pid, session)
+    data = review.effective(pid, session)
     if data is None:
         raise HTTPException(500, f"The saved file for '{session}' is damaged. Run: make precompute")
     return data
@@ -59,7 +61,7 @@ def participants():
 def one(pid: str):
     p, last = participant(pid), snap(pid, None)
     have = pipeline.available(pid)
-    per = {s: pipeline.load(pid, s) for s in have}
+    per = {s: review.effective(pid, s) for s in have}
     shown = view.graph(last)
     by_id = {n["id"]: n for n in shown["nodes"]}
     return {**p, "sessions": have, "index": {s: per[s]["analysis"]["index"] for s in have},
@@ -92,7 +94,29 @@ def trace(pid: str, session: str | None = None):
     return {"session": s["session"], "steps": s["trace"], "rejected": s["graph"]["rejected"],
             "statements": s["graph"]["statements"], "schema": view.schema(),
             "weights": STATUS_WEIGHT, "formula": reason.index.__doc__,
-            "index": {k: pipeline.load(pid, k)["analysis"]["index"] for k in pipeline.available(pid)}}
+            "index": {k: review.effective(pid, k)["analysis"]["index"] for k in pipeline.available(pid)}}
+
+
+class Decision(BaseModel):
+    key: str
+    verdict: Literal["accept", "reject", "correct", "undo"]
+    reason: str = ""
+    change: dict[str, str] | None = None
+
+
+@app.post("/participants/{pid}/reviews")
+def add_review(pid: str, d: Decision):
+    participant(pid)
+    if not BUSY.acquire(blocking=False):
+        raise HTTPException(409, "Something else is being processed. Try again in a moment.")
+    try:
+        return review.decide(pid, d.key, d.verdict, d.reason, d.change)
+    except KeyError:
+        raise HTTPException(404, "This statement no longer exists.")
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+    finally:
+        BUSY.release()
 
 
 def badges(s: dict) -> dict:
