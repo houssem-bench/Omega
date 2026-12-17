@@ -10,7 +10,7 @@ from fastapi import FastAPI, File, HTTPException, UploadFile
 from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import BaseModel
 
-from backend import config, documents, pipeline, reason, review, view
+from backend import config, documents, knowledge, pipeline, reason, review, view
 from backend.llm.client import LLMError
 from backend.onto.shared.values import STATUS_WEIGHT
 from backend.pipeline import PipelineError
@@ -108,6 +108,11 @@ def document(pid: str, doc: str):
     if doc not in s["sources"]:
         raise HTTPException(404, "Unknown document")
     return documents.detail(s, doc)
+
+
+@app.get("/knowledge")
+def ontology(session: str | None = None):
+    return knowledge.describe(snap(pipeline.PARTICIPANT, session))
 
 
 class Decision(BaseModel):
