@@ -178,6 +178,7 @@ export default function App() {
             <span>{p.practitioner.name}<small>{p.practitioner.role}</small></span>
           </div>
         </header>
+        {p.warning && <div className="error bar" role="alert">{p.warning}</div>}
         {err && <div className="error bar">{err}<button onClick={() => setErr('')} aria-label="Close"><Icon n="close" s={14} /></button></div>}
 
         {Page && <Page person={p} onChanged={changed} />}

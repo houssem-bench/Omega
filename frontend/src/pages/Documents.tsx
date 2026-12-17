@@ -81,7 +81,7 @@ export default function Documents({ onChanged }: PageProps) {
 
       <section className="card pad docfacts">
         <h3>Statements from this document</h3>
-        {err && <div className="error" role="alert">{err}</div>}
+        {(err || doc?.warning) && <div className="error" role="alert">{err || doc?.warning}</div>}
         {doc?.statements.filter((s) => !unlocated.has(s.id)).map(card)}
         {unlocated.size > 0 && <b className="mini">Quote not found in this document</b>}
         {doc?.statements.filter((s) => unlocated.has(s.id)).map(card)}
@@ -111,6 +111,7 @@ function Card({ s, busy, on, review, pick, at }: {
         {s.review === 'accept' && <span className="ok">accepted</span>}
       </small>
       {s.note && <small className="no">{s.note}</small>}
+      {s.stale && <small className="no">{s.stale}</small>}
       {!s.replaces && (
         <div className="acts">
           {s.review !== 'accept' && s.inUse && <button disabled={busy} onClick={() => send({ verdict: 'accept' })}>Accept</button>}

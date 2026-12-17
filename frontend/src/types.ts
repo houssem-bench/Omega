@@ -34,7 +34,7 @@ export type Person = {
   id: string; name: string; age: number; code: string
   practitioner: { name: string; role: string; initials: string }
   sessions: string[]; index: Record<string, IndexValue | null>; symptom_onset: string; last_session: string
-  has_key: boolean; model: string; events: GNode[]; all_sessions_loaded: boolean; dates: Record<string, string>
+  has_key: boolean; warning: string; model: string; events: GNode[]; all_sessions_loaded: boolean; dates: Record<string, string>
 }
 export type Carto = { session: string; cartography: string; reading: string | null; badges: Record<string, string> }
 export type PersonVersion = { text: string; notice: string; badges: Record<string, string> }
@@ -80,11 +80,11 @@ export const day = (iso: string) =>
 
 export type DocSummary = { id: string; name: string; statements: number; reviewed: number; unverified: number }
 export type DocStatement = Statement & {
-  key: string; review: string | null; replaces?: string; subject_label: string; object_label: string
+  key: string; review: string | null; replaces?: string; stale?: string; subject_label: string; object_label: string
   options: { id: string; label: string }[]
 }
 export type DocDetail = {
-  id: string; name: string; segments: { text: string; ids: string[] }[]; statements: DocStatement[]; unlocated: string[]
+  id: string; name: string; segments: { text: string; ids: string[] }[]; statements: DocStatement[]; unlocated: string[]; warning: string
 }
 
 export type Knowledge = {

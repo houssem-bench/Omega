@@ -68,7 +68,8 @@ def one(pid: str):
             "central_core": last["graph"]["central_core"], "symptom_onset": last["graph"]["symptom_onset"],
             "last_session": p["dates"][have[-1]], "has_key": bool(config.api_key()), "model": config.model(),
             "events": [by_id[e] for e in shown["events"]],
-            "all_sessions_loaded": len(have) == len(pipeline.SESSIONS)}
+            "all_sessions_loaded": len(have) == len(pipeline.SESSIONS),
+            "warning": next((v["warning"] for v in per.values() if v.get("warning")), "")}
 
 
 @app.get("/participants/{pid}/graph")

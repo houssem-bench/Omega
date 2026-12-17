@@ -81,4 +81,5 @@ def detail(snap: dict, doc: str) -> dict:
     return {"id": doc, "name": NAMES.get(doc, doc), "segments": parts,
             "statements": [{**s, "subject_label": label(s["subject"]), "object_label": label(s["object"]),
                             "options": _options(graph, s)} for s in mine],
+            "warning": snap.get("warning", ""),
             "unlocated": [s["id"] for s in mine if s["id"] not in shown]}

@@ -26,21 +26,39 @@ def reviewable(s: dict) -> bool:
     return s["statedBy"] != "reasoner" and not s["note"].startswith("Withdrawal")
 
 
-def apply(state: dict, decisions: dict[str, dict]) -> dict:
+def _marked(state: dict, decisions: dict[str, dict]) -> dict:
+    """A copy where each statement carries its key and the decision taken on it. Nothing else changes."""
     out = copy.deepcopy(state)
-    todo = []
     for s in out["statements"]:
         s["key"] = key(s)
         d = decisions.get(s["key"]) if reviewable(s) else None
         s["review"] = d["verdict"] if d else None
-        if d and d["verdict"] in ("reject", "correct"):
-            todo.append((s, d))
-    for s, d in todo:
+    return out
+
+
+def apply(state: dict, decisions: dict[str, dict], strict: str | None = None) -> dict:
+    """A correction that no longer fits is skipped and marked. It raises only for the key in `strict`."""
+    out = _marked(state, decisions)
+    todo = [s for s in out["statements"] if s["review"] in ("reject", "correct")]
+    for s in out["statements"]:
+        s["was"] = (s["inUse"], s["note"])  # as the sources left it, before any decision
+    for s in todo:
+        d = decisions[s["key"]]
         if d["verdict"] == "reject":
             s.update(inUse=False, note=f"Rejected by practitioner: {d['reason']}")
-            _restore_replaced(out, s)
+            if s["was"][0]:
+                _restore_replaced(out, s)
+        elif not s["was"][0]:
+            s["stale"] = "Correction not applied: a later session changed this."
         else:
-            _correct(out, s, d["change"])
+            try:
+                _correct(out, s, d["change"])
+            except ValueError as e:
+                if s["key"] == strict:
+                    raise
+                s["stale"] = f"Correction not applied: {e}"
+    for s in out["statements"]:
+        s.pop("was", None)
     if todo:
         st.drop_orphans(out, "Not used: rejected in review")
         st._resolve_onsets(out)
@@ -52,8 +70,12 @@ def _restore_replaced(state: dict, gone: dict) -> None:
     if gone["predicate"] not in VALUES and gone["predicate"] != "ageAtEvent":
         return
     for s in state["statements"]:
-        if (s["subject"], s["predicate"]) == (gone["subject"], gone["predicate"]) \
-                and s["note"] == f"Replaced in {gone['session']}" and s["review"] not in ("reject", "correct"):
+        if (s["subject"], s["predicate"]) != (gone["subject"], gone["predicate"]) \
+                or s["was"][1] != f"Replaced in {gone['session']}":
+            continue
+        if s["review"] == "reject":
+            _restore_replaced(state, s)  # also rejected, so go one further back
+        elif s["review"] != "correct":
             s.update(inUse=True, note="")
 
 
@@ -65,12 +87,15 @@ def _correct(state: dict, old: dict, change: dict) -> None:
         raise ValueError(f"The correction is not valid: {e.errors()[0]['msg']}") from e
     if x.predicate == "type" and (old["object"] == "Event") != (x.object == "Event"):
         raise ValueError("An event cannot become an item, or the other way round.")
+    before = (old["inUse"], old["note"])
     old.update(inUse=False, note="Corrected by practitioner")
     why = st._problem(state, x)
     if why:
+        old.update(inUse=before[0], note=before[1])
         raise ValueError(why)
     new = {**old, **x.model_dump(), "id": f"st_{len(state['statements']) + 1:03d}", "inUse": True, "note": "",
            "review": "correct", "replaces": old["key"]}
+    new.pop("was", None)
     new["key"] = key(new)
     state["statements"].append(new)
 
@@ -104,8 +129,10 @@ def save(pid: str, decisions: dict[str, dict]) -> None:
 _MEMO: dict[tuple, dict] = {}
 
 
-def effective(pid: str, session: str) -> dict | None:
-    """The saved version of a session with the decisions applied and reasoned again."""
+def effective(pid: str, session: str, strict: bool = False) -> dict | None:
+    """The saved version of a session with the decisions applied and reasoned again.
+
+    If reasoning fails, pages still get the saved version with a warning, so a decision can be undone."""
     snap = pipeline.load(pid, session)
     decisions = load(pid)
     if snap is None or not decisions:
@@ -119,10 +146,13 @@ def effective(pid: str, session: str) -> dict | None:
     steps = [{**s, "badge": "local"} for s in analysis.pop("steps")]
     failed = next((s["name"] for s in steps if not s["ok"]), None)
     if failed:
-        raise pipeline.PipelineError(f"The reasoning step '{failed}' failed, so the review could not be applied.")
+        message = f"The reasoning step '{failed}' failed, so the review could not be applied."
+        if strict:
+            raise pipeline.PipelineError(message)
+        return {**snap, "graph": _marked(snap["graph"], decisions), "warning": message}
     have = pipeline.available(pid)
     at = have.index(session)
-    diff = pipeline.compare(effective(pid, have[at - 1]), graph, analysis) if at else snap["diff"]
+    diff = pipeline.compare(effective(pid, have[at - 1], strict), graph, analysis) if at else snap["diff"]
     trace = [t for t in snap["trace"] if t.get("prompt") or t["name"] == "PDF parse"] + steps
     if len(_MEMO) > 30:
         _MEMO.clear()
@@ -134,13 +164,11 @@ def decide(pid: str, key: str, verdict: str, reason_text: str = "", change: dict
     """Record one decision. If the graph cannot be rebuilt with it, it is not kept."""
     before = load(pid)
     have = pipeline.available(pid)
-    known = {s["key"]: s for session in have for s in apply(pipeline.load(pid, session)["graph"], before)["statements"]}
-    if key not in known:
+    raw = {session: _marked(pipeline.load(pid, session)["graph"], {}) for session in have}
+    holding = {session: s for session, g in raw.items() for s in g["statements"] if s["key"] == key}
+    if not holding:
         raise KeyError(key)
-    s = known[key]
-    if s.get("replaces"):
-        raise ValueError("Undo the correction on the original statement instead.")
-    if not reviewable(s):
+    if not all(reviewable(s) for s in holding.values()):
         raise ValueError("This statement cannot be reviewed.")
     reason_text = reason_text.strip()
     if verdict == "reject" and not reason_text:
@@ -153,9 +181,12 @@ def decide(pid: str, key: str, verdict: str, reason_text: str = "", change: dict
     else:
         after[key] = {"verdict": verdict, "reason": reason_text, "change": change if verdict == "correct" else None,
                       "date": date.today().isoformat()}
+    if verdict == "correct":
+        for session in holding:
+            apply(raw[session], after, strict=key)  # refuses a correction that does not fit
     save(pid, after)
     try:
-        index = {x: effective(pid, x)["analysis"]["index"] for x in have}
+        index = {x: effective(pid, x, strict=verdict != "undo")["analysis"]["index"] for x in have}
     except Exception:
         save(pid, before)
         raise

@@ -60,7 +60,8 @@ def test_a_correction_outside_the_schema_is_refused():
     d = {review.key(pick(g, "intensity")): {"verdict": "correct", "reason": "", "date": "x",
                                             "change": {"object": "huge", "status": "ReportedFact"}}}
     with pytest.raises(ValueError, match="huge"):
-        review.apply(g, d)
+        review.apply(g, d, strict=next(iter(d)))
+    assert st.value(review.apply(g, d), "a", "intensity") == "mild"
 
 
 def test_a_decision_that_matches_nothing_is_ignored():
@@ -113,3 +114,74 @@ def test_review_endpoint(demo):
     assert web.post(url, json={"key": k, "verdict": "maybe"}).status_code == 422
     done = web.post(url, json={"key": k, "verdict": "reject", "reason": "not said"})
     assert done.status_code == 200 and "session_02" in done.json()["index"]
+
+
+def correct(g, s, obj, status="ReportedFact"):
+    return {review.key(s): {"verdict": "correct", "reason": "", "date": "x", "change": {"object": obj, "status": status}}}
+
+
+def later(old, *raw):
+    return st.update(old, dict(central_core="", entities=[], statements=list(raw), withdrawals=[]),
+                     "session_02", {"notes_intake": "mot pour mot"}, "2026-02-01")
+
+
+def in_use(g, predicate):
+    return [s["object"] for s in st.used(g) if s["predicate"] == predicate]
+
+
+def test_a_correction_that_no_longer_fits_is_skipped_and_marked():
+    g = small("a type Feeling", "b type Feeling", "c type Feeling", "a causes b")
+    d = correct(g, pick(g, "causes"), "c")
+    g["statements"] = [s for s in g["statements"] if s["subject"] != "c"]      # a rebuild lost the target's class
+    out = review.apply(g, d)
+    assert ("a", "causes", "b") in st.facts(out) and pick(out, "causes")["stale"]
+    with pytest.raises(ValueError):
+        review.apply(g, d, strict=next(iter(d)))
+
+
+def test_a_later_value_wins_over_an_earlier_correction():
+    old = small("a type Feeling", "a frequency often")
+    d = correct(old, pick(old, "frequency"), "rarely")
+    out = review.apply(later(old, fact("a frequency sometimes")), d)
+    assert in_use(out, "frequency") == ["sometimes"] and pick(out, "frequency", "often")["stale"]
+
+
+def test_rejecting_a_replaced_value_does_not_bring_back_an_older_one():
+    one = small("a type Feeling", "a frequency often")
+    two = later(one, fact("a frequency rarely"))
+    three = st.update(two, dict(central_core="", entities=[], statements=[fact("a frequency sometimes")], withdrawals=[]),
+                      "session_03", {"notes_intake": "mot pour mot"}, "2026-03-01")
+    out = review.apply(three, no(three, pick(three, "frequency", "rarely")))
+    assert in_use(out, "frequency") == ["sometimes"]
+    both = no(three, pick(three, "frequency", "rarely")) | no(three, pick(three, "frequency", "sometimes"))
+    assert in_use(review.apply(three, both), "frequency") == ["often"]
+
+
+def test_a_certainty_only_correction_can_be_undone(demo):
+    pid = pipeline.PARTICIPANT
+    k = causes_key(pid)
+    review.decide(pid, k, "correct", change={"object": "poor_sleep", "status": "Uncertain"})
+    review.decide(pid, k, "undo")
+    assert review.load(pid) == {}
+
+
+def test_broken_reasoning_still_serves_the_pages_and_allows_undo(demo, monkeypatch):
+    pid = pipeline.PARTICIPANT
+    k = causes_key(pid)
+    other = next(s["key"] for s in review.apply(pipeline.load(pid, "session_02")["graph"], {})["statements"]
+                 if s["key"] != k and s["predicate"] == "causes")
+    review.decide(pid, k, "reject", "x")
+    review.decide(pid, other, "accept")
+    review._MEMO.clear()
+    bad = {"steps": [{"name": "HermiT", "ok": False, "ms": 0, "result": {}}],
+           "inferred": [], "loops": [], "under_used": [], "central": None, "index": None}
+    monkeypatch.setattr(reason, "analyse", lambda *a, **kw: copy.deepcopy(bad))
+    web = TestClient(app, raise_server_exceptions=False)
+    base = "/participants/participant_01"
+    for url in (base, f"{base}/graph", f"{base}/documents/notes_intake"):
+        assert web.get(url).status_code == 200, url
+    assert "HermiT" in web.get(base).json()["warning"]
+    doc = web.get(f"{base}/documents/session_02").json()
+    assert "HermiT" in doc["warning"]
+    review.decide(pid, k, "undo")
+    assert k not in review.load(pid)
