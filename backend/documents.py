@@ -10,6 +10,7 @@ from backend.onto.shared.values import VALUES
 
 NAMES = {"questionnaire": "Questionnaire", "notes_intake": "Intake notes",
          "session_02": "Session 2 notes", "session_03": "Session 3 notes"}
+RISK = ["Uncertain", "ClinicalHypothesis", "ReasonableInference", "ReportedFact"]  # least certain first
 
 
 def _flat(text: str) -> tuple[str, list[int]]:
@@ -52,7 +53,7 @@ def _mine(snap: dict, doc: str) -> list[dict]:
 def listing(snap: dict) -> list[dict]:
     out = []
     for doc in snap["sources"]:
-        mine = _mine(snap, doc)
+        mine = [s for s in _mine(snap, doc) if not s.get("replaces")]  # a correction is not one more statement
         out.append({"id": doc, "name": NAMES.get(doc, doc), "statements": len(mine),
                     "reviewed": sum(bool(s["review"]) for s in mine), "unverified": sum(not s["verified"] for s in mine)})
     return out
@@ -74,7 +75,8 @@ def _options(graph: dict, s: dict) -> list[dict]:
 
 def detail(snap: dict, doc: str) -> dict:
     graph = snap["graph"]
-    mine = _mine(snap, doc)
+    mine = sorted(_mine(snap, doc), key=lambda s: -1 if s["verified"] is False
+                  else RISK.index(s["status"]) if s["status"] in RISK else len(RISK))
     parts = segments(snap["sources"][doc], {s["id"]: s["quote_fr"] for s in mine})
     shown = {i for p in parts for i in p["ids"]}
     label = lambda e: graph["entities"].get(e, {}).get("label", e)

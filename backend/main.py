@@ -138,6 +138,21 @@ def add_review(pid: str, d: Decision):
         BUSY.release()
 
 
+class Accept(BaseModel):
+    keys: list[str]
+
+
+@app.post("/participants/{pid}/reviews/accept")
+def accept_reviews(pid: str, body: Accept):
+    participant(pid)
+    if not BUSY.acquire(blocking=False):
+        raise HTTPException(409, "Something else is being processed. Try again in a moment.")
+    try:
+        return {"accepted": review.accept(pid, body.keys)}
+    finally:
+        BUSY.release()
+
+
 def badges(s: dict) -> dict:
     return {t["name"]: t["badge"] for t in s["trace"] if t.get("badge") in ("live", "cached", "sample")}
 

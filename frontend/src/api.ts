@@ -43,6 +43,9 @@ export const api = {
   review: (body: Review) => send(`/${PID}/reviews`, {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
   }),
+  acceptAll: (keys: string[]) => send(`/${PID}/reviews/accept`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ keys }),
+  }),
   reset: () => send(`/${PID}/reset`, { method: 'POST' }),
   /** Sends a session note and reports each step as the server streams it. */
   async addSession(file: File, on: (e: StreamEvent) => void): Promise<string> {

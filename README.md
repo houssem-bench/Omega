@@ -174,7 +174,7 @@ Status weights: reported fact 1.0, reasonable inference 0.7, clinical hypothesis
 
 ## Documents and Knowledge
 
-**Documents** shows each source of the participant with the quoted passages highlighted. Each statement can be accepted, rejected (with a reason) or corrected. Accepting only records that it was checked: the status does not change. A rejection or correction is applied on top of the saved graph, which is then reasoned again without calling Claude.
+**Documents** shows each source of the participant with the quoted passages highlighted. Each statement can be accepted, rejected (with a reason) or corrected. The least certain come first, the list can be filtered, and several reported facts can be accepted at once. Accepting only records that it was checked: the status does not change. A rejection or correction is applied on top of the saved graph, which is then reasoned again without calling Claude.
 
 Decisions are saved in `reviews/participant_01.json` (not in Git) and survive `make precompute`. The written cartography is not rewritten, and the next session's prompts (P4) do not see rejections; the decisions still apply to the result.
 

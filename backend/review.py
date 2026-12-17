@@ -137,11 +137,14 @@ def effective(pid: str, session: str, strict: bool = False) -> dict | None:
     decisions = load(pid)
     if snap is None or not decisions:
         return snap
+    changing = {k: d for k, d in decisions.items() if d["verdict"] != "accept"}
+    if not changing:  # accepting changes no fact, so there is nothing to reason again
+        return {**snap, "graph": _marked(snap["graph"], decisions)}
     k = (str(pipeline.snapshot_path(pid, session)), pipeline.snapshot_path(pid, session).stat().st_mtime_ns,
-         json.dumps(decisions, sort_keys=True))
+         json.dumps(changing, sort_keys=True))
     if k in _MEMO:
-        return _MEMO[k]
-    graph = apply(snap["graph"], decisions)
+        return _with_accepted(_MEMO[k], decisions)
+    graph = apply(snap["graph"], changing)
     analysis = reason.analyse(graph, pid)
     steps = [{**s, "badge": "local"} for s in analysis.pop("steps")]
     failed = next((s["name"] for s in steps if not s["ok"]), None)
@@ -157,7 +160,28 @@ def effective(pid: str, session: str, strict: bool = False) -> dict | None:
     if len(_MEMO) > 30:
         _MEMO.clear()
     _MEMO[k] = out = {**snap, "graph": graph, "analysis": analysis, "diff": diff, "trace": trace}
-    return out
+    return _with_accepted(out, decisions)
+
+
+def _with_accepted(snap: dict, decisions: dict[str, dict]) -> dict:
+    accepted = {k for k, d in decisions.items() if d["verdict"] == "accept"}
+    if not accepted:
+        return snap
+    statements = [{**s, "review": "accept"} if s["key"] in accepted else s for s in snap["graph"]["statements"]]
+    return {**snap, "graph": {**snap["graph"], "statements": statements}}
+
+
+def accept(pid: str, keys: list[str]) -> int:
+    """Mark several statements as checked. Those already decided, unused or unknown are left alone."""
+    decisions = load(pid)
+    usable = {s["key"] for session in pipeline.available(pid)
+              for s in _marked(pipeline.load(pid, session)["graph"], {})["statements"] if reviewable(s) and s["inUse"]}
+    fresh = [k for k in dict.fromkeys(keys) if k in usable and k not in decisions]
+    for k in fresh:
+        decisions[k] = {"verdict": "accept", "reason": "", "change": None, "date": date.today().isoformat()}
+    if fresh:
+        save(pid, decisions)
+    return len(fresh)
 
 
 def decide(pid: str, key: str, verdict: str, reason_text: str = "", change: dict | None = None) -> dict:

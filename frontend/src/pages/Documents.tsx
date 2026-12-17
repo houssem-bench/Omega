@@ -4,11 +4,20 @@ import { say } from '../Panels'
 import type { PageProps } from '../sections'
 import { DocDetail, DocStatement, DocSummary, STATUS_NAME } from '../types'
 
+const open_ = (s: DocStatement) => s.inUse && !s.review && !s.replaces
+const doubtful = (s: DocStatement) => s.verified === false || s.status === 'ClinicalHypothesis' || s.status === 'Uncertain'
+const FILTERS = [
+  { name: 'All', keep: (_: DocStatement) => true },
+  { name: 'To review', keep: open_ },
+  { name: 'Doubtful', keep: doubtful },
+]
+
 export default function Documents({ onChanged }: PageProps) {
   const [list, setList] = useState<DocSummary[]>([])
   const [id, setId] = useState('notes_intake')
   const [doc, setDoc] = useState<DocDetail | null>(null)
   const [picked, setPicked] = useState<string[]>([])
+  const [filter, setFilter] = useState(FILTERS[0])
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
   const cards = useRef<Record<string, HTMLDivElement | null>>({})
@@ -24,11 +33,11 @@ export default function Documents({ onChanged }: PageProps) {
     load(id).catch((e) => setErr(e.message))
   }, [id, load])
 
-  async function review(body: Review) {
+  async function change(send: () => Promise<unknown>) {
     setBusy(true)
     setErr('')
     try {
-      await api.review(body)
+      await send()
       await load(id)
       onChanged()
       return true
@@ -40,9 +49,12 @@ export default function Documents({ onChanged }: PageProps) {
     }
   }
 
+  const review = (body: Review) => change(() => api.review(body))
+
   function fromText(ids: string[]) {
     setPicked(ids)
-    cards.current[ids[0]]?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+    if (!cards.current[ids[0]]) setFilter(FILTERS[0])  // its card is filtered out
+    requestAnimationFrame(() => cards.current[ids[0]]?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }))
   }
 
   function fromCard(sid: string) {
@@ -55,6 +67,8 @@ export default function Documents({ onChanged }: PageProps) {
       pick={() => fromCard(s.id)} at={(el) => { cards.current[s.id] = el }} />
   )
   const unlocated = new Set(doc?.unlocated)
+  const shown = doc?.statements.filter(filter.keep) ?? []
+  const clear = shown.filter((s) => open_(s) && !doubtful(s) && s.status === 'ReportedFact')
 
   return (
     <div className="docs">
@@ -64,6 +78,7 @@ export default function Documents({ onChanged }: PageProps) {
           <button key={d.id} className={d.id === id ? 'on' : ''} onClick={() => setId(d.id)}>
             <b>{d.name}</b>
             <small>{d.reviewed} of {d.statements} reviewed{d.unverified > 0 && `, ${d.unverified} unverified`}</small>
+            <progress value={d.reviewed} max={d.statements || 1} aria-label={`${d.name} review progress`} />
           </button>
         ))}
         <p className="mini">Reviews change the graph and index. The written cartography is not rewritten.</p>
@@ -82,9 +97,24 @@ export default function Documents({ onChanged }: PageProps) {
       <section className="card pad docfacts">
         <h3>Statements from this document</h3>
         {(err || doc?.warning) && <div className="error" role="alert">{err || doc?.warning}</div>}
-        {doc?.statements.filter((s) => !unlocated.has(s.id)).map(card)}
-        {unlocated.size > 0 && <b className="mini">Quote not found in this document</b>}
-        {doc?.statements.filter((s) => unlocated.has(s.id)).map(card)}
+        <div className="tools">
+          <div className="pills">
+            {FILTERS.map((f) => (
+              <button key={f.name} className={f === filter ? 'on' : ''} onClick={() => setFilter(f)}>
+                {f.name} {doc?.statements.filter(f.keep).length}
+              </button>
+            ))}
+          </div>
+          {clear.length > 1 && (
+            <button className="primary" disabled={busy} onClick={() => change(() => api.acceptAll(clear.map((s) => s.key)))}>
+              Accept {clear.length} reported facts
+            </button>
+          )}
+        </div>
+        {shown.filter((s) => !unlocated.has(s.id)).map(card)}
+        {shown.some((s) => unlocated.has(s.id)) && <b className="mini">Quote not found in this document</b>}
+        {shown.filter((s) => unlocated.has(s.id)).map(card)}
+        {doc && shown.length === 0 && <p className="mini">Nothing left here.</p>}
       </section>
     </div>
   )
