@@ -178,7 +178,7 @@ Status weights: reported fact 1.0, reasonable inference 0.7, clinical hypothesis
 
 Decisions are saved in `reviews/participant_01.json` (not in Git) and survive `make precompute`. The written cartography is not rewritten, and the next session's prompts (P4) do not see rejections; the decisions still apply to the result.
 
-**Knowledge** is a read-only browser of the shared schema: classes by axis, relations, value lists and the shared rules in plain English. It shows the few correspondences with outside ontologies that exist today.
+**Knowledge** is a read-only browser of the shared schema: classes by axis, relations, value lists and the shared rules in plain English. Each class shows its parent in BFO, IAO, MF, MFOEM or OGMS, read from the bridge below, or "left open".
 
 To add a section, create a page in `frontend/src/pages/` and add one line to `frontend/src/sections.ts`.
 
@@ -211,6 +211,22 @@ pytest -q tests/test_bfo.py
 ### Open it in Protégé
 
 `python scripts/export_protege.py` writes two single-file ontologies in `export/protege/` (see its README): an *asserted* file to reason on in Protégé with Pellet, and an *inferred* file with every conclusion and the BFO alignment, to browse in WebProtégé.
+
+## Treatments and Dashboard
+
+**Treatments** shows one card per loop that keeps a difficulty going (A → B → A), with its items coloured by axis. Under each loop: the resources that touch it, through an `eases` statement or the rule LO3, and its childhood roots (LO4). **Why?** opens the quotes behind a link, with who said it and how certain it is, and the rule in plain English. Little-used resources (they ease at most one item) are listed apart. The page reads the reviewed graph, so a rejection in Documents shows here on the next load. Nothing is ranked, and the footer says it: the graph suggests, the practitioner decides.
+
+The practitioner can write a work note on each loop, with a status (idea, trying, set aside). Notes are saved in `reviews/participant_01_plan.json` (not in Git). They are not facts: the reasoner never sees them.
+
+**Dashboard** sums up the participant on one page:
+
+- **Participant**: sessions, items by axis, loops, statements by certainty.
+- **Review**: the figures from Review results, with "kept when read" by certainty.
+- **Explainability**: for each rule (SWRL and OWL), how many conclusions it made, how many are kept after review, how many **lose a support** (they rest on a rejected or corrected statement), and how many are **fully quoted** (their whole chain ends on quotes found in a document). It compares the saved graph with the reviewed one.
+- **Ontology**: classes placed in BFO, and the cross-axis pairs that BFO forbids found on an item of the participant (0 expected).
+- **New concepts**: a term the schema lacks can be queued with a quote from a document. It is matched by spelling (`rapidfuzz`, no LLM) against the schema classes, the value lists and the labels of the BFO modules. The practitioner maps it to a known term, proposes it as a new class under one, or rejects it. Saved in `reviews/participant_01_concepts.json`. The schema is never written: proposed classes are exported as CSV for a person to add in Protégé.
+
+Figures on sample answers describe the method, not Claude, and the page says so.
 
 ## Known limits
 
