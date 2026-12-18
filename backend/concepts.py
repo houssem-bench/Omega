@@ -6,10 +6,13 @@ import hashlib
 import io
 import json
 import re
+import unicodedata
 from datetime import date
 from functools import lru_cache
+from pathlib import Path
 
 import rdflib
+import yaml
 from rapidfuzz import fuzz, process, utils
 from rdflib.namespace import RDFS
 
@@ -25,35 +28,78 @@ MAX_TERM = 100
 SHOWN = 3
 
 
+LEXICON = Path(__file__).with_name("concepts_lexicon.yaml")
+MAX_TERMS = 30
+
+
 def _spaced(name: str) -> str:
     return re.sub(r"(?<=[a-z])(?=[A-Z])", " ", name).lower()
 
 
+def fold(text: str) -> str:
+    """Lower case, no accents: 'Anxiété' and 'anxiete' match."""
+    return utils.default_process(unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode())
+
+
+@lru_cache(maxsize=1)
+def lexicon() -> dict:
+    data = yaml.safe_load(LEXICON.read_text(encoding="utf-8")) or {}
+    terms = data.get("terms") or {}
+    if len(terms) > MAX_TERMS:
+        raise ValueError(f"concepts_lexicon.yaml: keep the terms to {MAX_TERMS} at most.")
+    return {"classes": data.get("classes") or {}, "values": data.get("values") or {},
+            "terms": {fold(k): str(v) for k, v in terms.items()}}
+
+
 @lru_cache(maxsize=1)
 def labels() -> tuple[dict, ...]:
-    """Every label a new term may be matched against: schema classes, value lists, and the BFO modules."""
-    out = [{"id": c, "label": c, "source": "schema", "text": f"{_spaced(c)} {text}"} for c, text in sh.CLASSES.items()]
-    out += [{"id": f"{p}={v}", "label": f"{v} ({p})", "source": "value", "text": v} for p, vs in VALUES.items() for v in vs]
+    """Every label a new term may be matched against: schema classes, value lists, and the BFO modules, in English and French."""
+    fr = lexicon()
+    out = [{"id": c, "label": c, "source": "schema", "lang": "en", "text": f"{_spaced(c)} {text}"} for c, text in sh.CLASSES.items()]
+    out += [{"id": c, "label": c, "source": "schema", "lang": "fr", "text": text} for c, text in fr["classes"].items()
+            if c in sh.CLASSES]
+    for p, vs in VALUES.items():
+        out += [{"id": f"{p}={v}", "label": f"{v} ({p})", "source": "value", "lang": "en", "text": v} for v in vs]
+        out += [{"id": f"{p}={v}", "label": f"{v} ({p})", "source": "value", "lang": "fr", "text": word}
+                for v, word in (fr["values"].get(p) or {}).items() if v in vs]
     seen = set()
     for f in bfo.IMPORT_FILES:
         g = rdflib.Graph()
         g.parse(bfo.IMPORTS / f, format="xml")
-        for s, o in g.subject_objects(RDFS.label):
+        for s, prop, o in g:
+            # rdfs:label in any language, and any other French text (MFOEM keeps translations in an annotation).
+            if not isinstance(o, rdflib.Literal) or not (prop == RDFS.label or o.language == "fr"):
+                continue
             term = str(s).rsplit("/", 1)[-1].rsplit("#", 1)[-1]
             if (term, str(o)) not in seen and "_" in term:
                 seen.add((term, str(o)))
-                out.append({"id": term, "label": str(o), "source": term.split("_")[0], "text": str(o)})
+                out.append({"id": term, "label": str(o), "source": term.split("_")[0], "lang": o.language or "en",
+                            "text": str(o)})
     return tuple(out)
+
+
+def _queries(term: str) -> dict[str, str | None]:
+    """The term itself, plus the English of each French word of it found in the lexicon."""
+    words = fold(term)
+    out: dict[str, str | None] = {term: None}
+    for fr, en in lexicon()["terms"].items():
+        if re.search(rf"(?<!\w){re.escape(fr)}(?!\w)", words):
+            out.setdefault(en, fr)
+    return out
 
 
 def candidates(term: str) -> list[dict]:
     known = labels()
-    found = process.extract(term, [k["text"] for k in known], scorer=fuzz.WRatio, processor=utils.default_process,
-                            limit=SHOWN * 5)
+    texts = [k["text"] for k in known]
     best: dict[str, dict] = {}
-    for _, score, i in found:  # a term in three languages is still one candidate
-        best.setdefault(known[i]["id"], {k: known[i][k] for k in ("id", "label", "source")} | {"score": round(score)})
-    return list(best.values())[:SHOWN]
+    for query, via in _queries(term).items():
+        for _, score, i in process.extract(query, texts, scorer=fuzz.WRatio, processor=fold, limit=SHOWN * 5):
+            k = known[i]
+            if k["id"] not in best or score > best[k["id"]]["score"]:  # a term in three languages is still one candidate
+                label = k["label"] if k["source"] != "schema" or k["lang"] == "en" else f"{k['id']} ({k['text'].split(',')[0]})"
+                best[k["id"]] = {"id": k["id"], "label": label, "source": k["source"], "score": round(score),
+                                 **({"via": f"{via} = {query}"} if via else {})}
+    return sorted(best.values(), key=lambda c: -c["score"])[:SHOWN]
 
 
 # --- Saved queue -------------------------------------------------------------

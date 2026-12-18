@@ -1,0 +1,57 @@
+# French words for matching new concepts. Edit by hand; nothing here reaches the schema or the reasoner.
+# Read by backend/concepts.py. Accents and case are ignored when matching.
+
+# French labels for the schema classes (the schema itself has English names only).
+classes:
+  SocialImpact: impact social, changement de place parmi les autres
+  Relationship: relation, lien avec une personne
+  SocialContext: contexte social, situation au travail ou à la maison
+  Feeling: émotion, sentiment, humeur
+  Thought: pensée, rumination
+  Belief: croyance, règle de vie
+  CopingStrategy: stratégie d'adaptation, façon de faire face
+  BodyState: état du corps, sommeil, énergie
+  BodySymptom: symptôme corporel, douleur
+  MedicalCondition: maladie, pathologie
+  HealthBehaviour: comportement de santé, habitude
+
+# French labels for the value lists.
+values:
+  intensity: {mild: léger, moderate: modéré, severe: sévère}
+  frequency: {rarely: rarement, sometimes: parfois, often: souvent, constantly: constamment}
+  quality: {good: bon, fair: moyen, poor: mauvais}
+  duration: {short: court, normal: normal, long: long}
+  polarity: {burden: fardeau, resource: ressource, neutral: neutre}
+
+# French word -> English words to search as well. 30 entries at most (a test checks it).
+terms:
+  sommeil: sleep
+  insomnie: sleep
+  fatigue: energy
+  épuisement: energy
+  angoisse: anxiety
+  anxiété: anxiety
+  inquiétude: worry
+  peur: fear
+  panique: panic
+  honte: shame
+  culpabilité: guilt
+  colère: anger
+  tristesse: sadness
+  deuil: grief
+  émotion: emotion
+  humeur: mood
+  pensée: thought
+  croyance: belief
+  douleur: symptom felt in the body
+  maladie: disease
+  habitude: habit
+  travail: work
+  relation: relationship
+  souvent: often
+  parfois: sometimes
+  rarement: rarely
+  sévère: severe
+  léger: mild
+  modéré: moderate
+  stress: stress

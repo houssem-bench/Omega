@@ -92,7 +92,8 @@ When the trace carries a `sample` badge, the page repeats Guilhem's warning: "th
 `backend/concepts.py`, `GET` and `POST /participants/{pid}/concepts`.
 
 - Input: term, quote, document. The quote must be in the document, as for an added fact.
-- Candidates: `rapidfuzz` against class names, value labels, and the FR/EN labels of the BFO, IAO, MF, MFOEM and OGMS modules. Top 3 with their score.
+- Candidates: `rapidfuzz` against class names, value labels, and the labels of the BFO, IAO, MF, MFOEM and OGMS modules. Top 3 with their score, one per id.
+- French (amendment): the `@fr` texts of the imports (MFOEM keeps translations in an annotation, not only in `rdfs:label`), French labels for the schema classes and values, and a French to English lexicon of 30 words at most. All three live in `backend/concepts_lexicon.yaml`, edited by hand. Accents and case are ignored. A candidate found through the lexicon says so ("via angoisse = anxiety").
 - Decision: `map` (term = class X, kept as a lexicon entry), `child` (proposed subclass of X), `reject`. Stored in `reviews/<pid>_concepts.json`.
 - `GET /participants/{pid}/concepts/export` lists proposed children for Protégé. The schema files are never written.
 - UI: a small form in Dashboard card 5.
@@ -112,7 +113,7 @@ Layout, wording outside the footer, endpoint field names.
 - One participant. The figures are on sample answers, so they describe the method, not Claude.
 - Resources are linked only through `eases` and the rules. A resource the participant uses without an `eases` statement does not show.
 - Explainability compares the raw and the reviewed graph. It does not tell whether an unreviewed statement is right.
-- Fuzzy matching is lexical: it finds "sommeil" for "troubles du sommeil", not a synonym it has never seen.
+- Fuzzy matching is lexical: "troubles du sommeil" finds BodyState, but a synonym outside the lexicon finds nothing. Partial matching can also rank a word hidden inside another ("anger" in "dangerous").
 - A mapped term stays in `reviews/`. The extraction prompts do not read it, so the next session does not learn it: changing a prompt would break the offline cache.
 - SocialContext, AgeBand, Period, Value and the axis classes are still left open in BFO.
 - No login, so notes and concept decisions are not signed.

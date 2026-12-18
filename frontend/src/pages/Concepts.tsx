@@ -76,7 +76,7 @@ function Row({ x, busy, decide }: { x: NewConcept; busy: boolean; decide: (v: st
       <b>{x.term}</b> <small>« {x.quote} »</small>
       <div className="form">
         <select value={target} aria-label="Closest known term" onChange={(e) => setTarget(e.target.value)}>
-          {x.candidates.map((k) => <option key={k.id} value={k.id}>{k.label} ({k.source}, {k.score})</option>)}
+          {x.candidates.map((k) => <option key={k.id} value={k.id}>{k.label} ({k.source}, {k.score}{k.via ? `, via ${k.via}` : ''})</option>)}
         </select>
       </div>
       {picked && picked.score < WEAK && <small className="no">Weak match: check it before using it.</small>}

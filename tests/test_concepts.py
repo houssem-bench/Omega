@@ -49,3 +49,19 @@ def test_damaged_concepts_are_reported():
     (config.REVIEWS / "participant_01_concepts.json").write_text('{"x": {"verdict": "maybe"}}', encoding="utf-8")
     with pytest.raises(pipeline.PipelineError):
         concepts.load("participant_01")
+
+
+def test_french_terms_find_a_relevant_candidate():
+    assert concepts.candidates("sommeil")[0]["id"] == "BodyState"  # French label of the schema class
+    assert concepts.candidates("troubles du sommeil")[0]["id"] == "BodyState"
+    anxiety = concepts.candidates("angoisse")[0]
+    assert anxiety["id"] == "MFOEM_000028" and anxiety["via"] == "angoisse = anxiety"  # through the lexicon
+    assert concepts.candidates("Colere")[0]["label"] == "colère"  # MFOEM's own French, accents ignored
+    assert concepts.candidates("souvent")[0]["id"] == "frequency=often"
+
+
+def test_lexicon_stays_small_and_names_real_classes():
+    lex = concepts.lexicon()
+    assert 0 < len(lex["terms"]) <= concepts.MAX_TERMS
+    assert set(lex["classes"]) <= set(concepts.sh.CLASSES)
+    assert all(set(words) <= set(concepts.VALUES[p]) for p, words in lex["values"].items())
