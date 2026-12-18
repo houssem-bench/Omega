@@ -4,13 +4,17 @@ from __future__ import annotations
 from backend import reason
 from backend.onto import shared as sh
 from backend.onto import statements as st
+from backend.onto.bfo import MAPPING
 from backend.onto.shared.values import VALUES
 
-# Only the correspondences that exist today in the merged ontology. None of them is used by the reasoners here.
-ALIGNMENTS = {
-    "Feeling": {"term": "MFOEM:000006 subjective affective feeling", "kind": "broader term"},
-    "BodyState": {"term": "BFO:0000019 quality", "kind": "parent category, provisional"},
-}
+def alignment(name: str) -> dict:
+    """Where a class sits in BFO, read from the bridge. The demo's reasoners never load the bridge."""
+    target = MAPPING.get(name)
+    if target is None:
+        return {"term": "left open", "kind": "not attached to BFO yet"}
+    term, label, _ = target
+    prefix, number = term.split("_", 1)
+    return {"term": f"{prefix}:{number} {label}", "kind": f"parent in {prefix}"}
 RELATION_TEXT = {
     "ledTo": "an event led to something",
     "causes": "one thing causes another, as stated or supposed",
@@ -71,7 +75,7 @@ def describe(snap: dict) -> dict:
                                              "meaning": RELATION_TEXT[name], "inferred": inferred}
     return {
         "axes": [{"id": m.AXIS, "name": m.NAME, "colour": m.COLOUR,
-                  "classes": [{"name": c, "definition": text, "items": typed(c), "alignment": ALIGNMENTS.get(c)}
+                  "classes": [{"name": c, "definition": text, "items": typed(c), "alignment": alignment(c)}
                               for c, text in m.CLASSES.items()]} for m in sh.AXES],
         "defined": [{"name": n, "definition": text, "items": worked_out(n)} for n, text in DEFINED.items()],
         "relations": [relation(n, e, False) for n, e in sh.RELATIONS.items()]

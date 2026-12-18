@@ -16,3 +16,12 @@ def test_knowledge_api(demo):
     assert classes["Feeling"]["items"] and classes["Feeling"]["alignment"]["term"].startswith("MFOEM")
     assert len(k["rules"]) == 22 and {r["name"] for r in k["relations"]} >= set(sh.RELATIONS)
     assert [d["name"] for d in k["defined"]] == ["Resource", "HighBurden"] and k["defined"][0]["items"]
+
+
+def test_every_class_shows_its_bfo_parent():
+    for name in sh.CLASSES:
+        assert knowledge.alignment(name)["term"]
+    assert knowledge.alignment("Feeling")["term"] == "MFOEM:000006 subjective affective feeling"
+    assert knowledge.alignment("Relationship")["term"] == "BFO:0000145 relational quality"
+    assert knowledge.alignment("BodySymptom")["term"].startswith("OGMS:")
+    assert knowledge.alignment("SocialContext")["term"] == "left open"
