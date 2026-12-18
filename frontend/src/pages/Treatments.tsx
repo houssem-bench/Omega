@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { api } from '../api'
-import { Link, RELATION_NAME, SOURCE_NAME, STATUS_NAME, TItem, TLoop, Treatments as Data, WorkNote } from '../types'
+import { Anchor, Link, Points, RELATION_NAME, SOURCE_NAME, STATUS_NAME, TItem, TLoop, Treatments as Data, WorkNote } from '../types'
 
 const STATUSES = ['idea', 'trying', 'set aside']
 const FOOTER = 'Suggestions from the graph. The practitioner decides; nothing here is a prescription.'
@@ -22,6 +22,7 @@ export default function Treatments() {
       {t && <>
         <div className="treat-cols">
           <div className="loops">
+            <PointsCard p={t.points} />
             {t.loops.length === 0 && <section className="card pad"><p className="mini">No loop in the graph.</p></section>}
             {t.loops.map((l) => <LoopCard key={l.id} loop={l} save={save} />)}
           </div>
@@ -43,6 +44,48 @@ export default function Treatments() {
         <footer className="advice" role="note">{FOOTER}</footer>
       </>}
     </div>
+  )
+}
+
+function PointsCard({ p }: { p: Points | null }) {
+  if (!p) return <section className="card pad"><p className="mini">No points to work on yet. Run: make precompute</p></section>
+  return (
+    <section className="card pad points">
+      <h3>Points to work on <span className={`badge ${p.badge ?? ''}`}>{p.badge}</span></h3>
+      <p className="tag">Draft: practitioner review required</p>
+      {p.sections.map((s, n) => (
+        <div key={n}>
+          {s.heading && <h4>{s.heading}</h4>}
+          <ul>
+            {s.points.map((x, i) => (
+              <li key={i}>{x.text}{x.anchors.map((a) => <AnchorChip key={a.id} a={a} />)}</li>
+            ))}
+          </ul>
+        </div>
+      ))}
+    </section>
+  )
+}
+
+function AnchorChip({ a }: { a: Anchor }) {
+  const [open, setOpen] = useState(false)
+  return (
+    <span className="anchor">
+      <button className="chip" style={{ borderColor: a.colour ?? undefined }} aria-expanded={open}
+        title="Where this sits in the graph" onClick={() => setOpen(!open)}>{a.label}</button>
+      {open && (
+        <span className="proof">
+          <small>
+            {a.axes.join(', ') || 'no axis'} &bull; {a.status ? STATUS_NAME[a.status] ?? a.status : 'no status'}
+            {' '}&bull; {a.loops.length ? `in ${a.loops.length} loop${a.loops.length > 1 ? 's' : ''}` : 'in no loop'}
+            {a.resources.length > 0 && <> &bull; eased by {a.resources.map((r) => r.label).join(', ')}</>}
+          </small>
+          {a.quotes.map((q) => (
+            <blockquote key={q.id}>« {q.quote_fr} »<small>{SOURCE_NAME[q.source] ?? q.source} &bull; {q.statedBy}</small></blockquote>
+          ))}
+        </span>
+      )}
+    </span>
   )
 }
 

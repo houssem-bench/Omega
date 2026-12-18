@@ -1,7 +1,11 @@
 """Loops that keep a difficulty going, the resources that touch them, and why. Suggestions only: nothing is ranked."""
 from __future__ import annotations
 
+import re
+import unicodedata
+
 from backend import knowledge, pipeline, review
+from backend.results import CERTAINTY
 from backend.onto import shared as sh
 from backend.onto import statements as st
 
@@ -79,6 +83,67 @@ def _why(snap: dict, by_id: dict, nodes: list[str]) -> list[dict]:
     return [link(snap, by_id, s) for s in found]
 
 
+# --- P2: points to work on, a draft from Claude anchored in the graph -------------
+BULLET = re.compile(r"^\s*(?:[-*•]|\d+[.)])\s+")
+
+
+def _fold(text: str) -> str:
+    plain = unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode()
+    return re.sub(r"\s+", " ", plain.lower())
+
+
+def named_items(graph: dict, items: list[str], text: str) -> list[str]:
+    """Items whose label appears in the text as whole words, accents and case ignored."""
+    low = _fold(text)
+    return [e for e in items
+            if re.search(rf"(?<!\w){re.escape(_fold(graph['entities'][e]['label']))}(?!\w)", low)]
+
+
+def sections(text: str) -> list[dict]:
+    """Headings and the points under them. A quoted line (the sample warning) is left out."""
+    out = [{"heading": "", "points": []}]
+    for raw in text.splitlines():
+        line = raw.strip()
+        if not line or line.startswith(">"):
+            continue
+        heading = line.startswith("#") or re.fullmatch(r"\*\*[^*]+\*\*:?", line) or (line.endswith(":") and len(line) < 80)
+        clean = BULLET.sub("", line.lstrip("#").strip()).replace("*", "").strip()
+        if heading:
+            out.append({"heading": clean.rstrip(":"), "points": []})
+        elif clean:
+            out[-1]["points"].append(clean)
+    return [s for s in out if s["points"]]
+
+
+def _anchor(snap: dict, by_id: dict, e: str) -> dict:
+    graph, inferred = snap["graph"], snap["analysis"]["inferred"]
+    kinds = [s for s in st.used(graph) if s["subject"] == e and s["predicate"] == "type" and s["statedBy"] != "reasoner"]
+    statuses = [s["status"] if s["verified"] else "Uncertain" for s in kinds]
+    helpers = {s["subject"] for s in st.used(graph) + inferred if s["predicate"] in ("eases", "relevantToLoop") and s["object"] == e}
+    return {**_item(graph, e), "status": min(statuses, key=CERTAINTY.index) if statuses else None,
+            "loops": [loop_id(l["nodes"]) for l in snap["analysis"]["loops"] if e in l["nodes"]],
+            "resources": [_item(graph, r) for r in sorted(helpers)],
+            "quotes": _distinct([q for s in kinds for q in chain(by_id, s)])}
+
+
+def points(snap: dict, by_id: dict) -> dict | None:
+    text = snap.get("points")
+    if not text:
+        return None  # a version saved before P2 existed: make precompute adds it
+    step = next((s for s in snap["trace"] if s["name"] == pipeline.P2), {})
+    items = st.items(snap["graph"])
+    anchors: dict[str, dict] = {}
+
+    def point(line: str) -> dict:
+        found = named_items(snap["graph"], items, line)
+        for e in found:
+            anchors.setdefault(e, _anchor(snap, by_id, e))
+        return {"text": line, "anchors": [anchors[e] for e in found]}
+
+    return {"badge": step.get("badge"), "draft": True,
+            "sections": [{"heading": s["heading"], "points": [point(p) for p in s["points"]]} for s in sections(text)]}
+
+
 def describe(snap: dict, notes: dict[str, dict] | None = None) -> dict:
     notes = notes or {}
     graph, by_id = snap["graph"], _by_id(snap)
@@ -92,7 +157,7 @@ def describe(snap: dict, notes: dict[str, dict] | None = None) -> dict:
                       "resources": _resources(snap, by_id, set(nodes)), "roots": roots,
                       "note": notes.get(loop_id(nodes))})
     live = {l["id"] for l in loops}
-    return {"session": graph["session"], "loops": loops,
+    return {"session": graph["session"], "loops": loops, "points": points(snap, by_id),
             "under_used": [_item(graph, e) for e in snap["analysis"]["under_used"]],
             "orphans": [n for k, n in notes.items() if k not in live],
             "sample": any(t.get("badge") == "sample" for t in snap["trace"])}

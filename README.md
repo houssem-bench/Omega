@@ -216,6 +216,8 @@ pytest -q tests/test_bfo.py
 
 **Treatments** shows one card per loop that keeps a difficulty going (A → B → A), with its items coloured by axis. Under each loop: the resources that touch it, through an `eases` statement or the rule LO3, and its childhood roots (LO4). **Why?** opens the quotes behind a link, with who said it and how certain it is, and the rule in plain English. Little-used resources (they ease at most one item) are listed apart. The page reads the reviewed graph, so a rejection in Documents shows here on the next load. Nothing is ranked, and the footer says it: the graph suggests, the practitioner decides.
 
+At the top, **Points to work on** is the host's P2 prompt, asked after P1 and after each P4 with the same cache as P3. It is shown as a draft for the practitioner to review, with its badge (live, cached or sample). When a point names an item of the graph, a chip shows where it sits: axis, certainty, loops, resources that ease it, and the quotes behind it. Nothing is extracted from P2: it never reaches the graph.
+
 The practitioner can write a work note on each loop, with a status (idea, trying, set aside). Notes are saved in `reviews/participant_01_plan.json` (not in Git). They are not facts: the reasoner never sees them.
 
 **Dashboard** sums up the participant on one page:

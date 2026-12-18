@@ -11,7 +11,7 @@
 ## Global Constraints
 
 - Branch `treatments-dashboard`, cut from `origin/knowledge-documents`, with the two BFO patches on top.
-- No call to Claude. Nothing in `backend/llm/`, `prompts/`, `cache/` changes.
+- No call to Claude except the host's P2 (amendment, task 9). P1, P3, P4, P5 and their cache keys never change.
 - Weights and the index stay out of OWL and SWRL. Loop strength sets the order of cards; it is not shown.
 - No "recommended" or "should" anywhere in the UI. The Treatments footer is fixed text.
 - Never commit `.env` or `reviews/`. Fictional data only.
@@ -100,3 +100,18 @@
 - README section "Treatments and Dashboard"; `docs/screenshots/treatments.png`, `dashboard.png`.
 - `make test`, `npm run build`. Push, draft PR to `knowledge-documents`.
 - Commit: `document treatments and dashboard`.
+
+### Task 9 (amendment): P2 points to work on
+
+**Files:** Modify `backend/llm/prompts.py`, `backend/pipeline.py`, `scripts/make_samples.py`, `scripts/samples.json`, `backend/treatments.py`, `Treatments.tsx`. Create `tests/test_p2.py`, three sample answers in `cache/`.
+
+- Tests: P1/P3/P4/P5 keys pinned to their values before the change; P2 key stable; P2 served offline after P1 and each P4; points anchored in the graph.
+- Commit: `add p2 points to work on in treatments`.
+
+### Task 10 (amendment): French matching for new concepts
+
+**Files:** Create `backend/concepts_lexicon.yaml`. Modify `backend/concepts.py`, `tests/test_concepts.py`.
+
+- `@fr` labels from the imports, French labels for the schema classes, a hand-kept French to English lexicon (30 entries at most).
+- Test: "sommeil" finds a sleep-related candidate.
+- Commit: `match new concepts in french`.

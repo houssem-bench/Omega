@@ -123,7 +123,11 @@ export type WorkNote = { loop: string[]; text: string; status: string; date: str
 export type TLoop = {
   id: string; items: TItem[]; why: Link[]; resources: (TItem & { links: Link[] })[]; roots: Link[]; note: WorkNote | null
 }
-export type Treatments = { session: string; loops: TLoop[]; under_used: TItem[]; orphans: WorkNote[]; sample: boolean }
+export type Anchor = TItem & { status: string | null; loops: string[]; resources: TItem[]; quotes: Quote[] }
+export type Points = { badge: string | null; draft: boolean; sections: { heading: string; points: { text: string; anchors: Anchor[] }[] }[] }
+export type Treatments = {
+  session: string; loops: TLoop[]; points: Points | null; under_used: TItem[]; orphans: WorkNote[]; sample: boolean
+}
 
 export type RuleRow = {
   rule: string; kind: 'SWRL' | 'OWL'; family: string; sentence: string

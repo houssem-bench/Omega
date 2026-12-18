@@ -1,6 +1,6 @@
 # Design: Treatments and Dashboard sections
 
-18 December 2026. Status: awaits review.
+18 December 2026. Status: approved; amended the same day to add P2 and French matching.
 
 ## Intent
 
@@ -25,7 +25,7 @@ Before that, Knowledge shows each class's BFO parent from the bridge in `backend
 ## Not doing
 
 - Ranking resources or loops into an order of care.
-- Calling Claude. No RAG, no embeddings.
+- Any call to Claude other than the host's P2 prompt. No RAG, no embeddings.
 - Editing the OWL schema from a page. A proposed child class is exported for review in Protégé.
 - Monitoring, Alerts, Settings, age bands, Allen's interval logic.
 - Changing Guilhem's files, except `knowledge.py` for the BFO column.
@@ -35,7 +35,8 @@ Before that, Knowledge shows each class's BFO parent from the bridge in `backend
 - The page reads as a prescription. No "recommended", "should", "best treatment". A fixed footer says: "Suggestions from the graph. The practitioner decides; nothing here is a prescription."
 - A work note or a concept decision reaches the reasoner or changes a fact.
 - A weight or the index is read by OWL or SWRL. Loop strength may set the order of cards; it is not shown as a score.
-- A host prompt, a pass-2 prompt, a cache key or anything in `backend/llm/`, `prompts/`, `cache/` changes.
+- P1, P3, P4, P5, a pass-2 prompt or their cache keys change. A test pins the keys of P1, P3, P4 and P5.
+- P2's answer feeds the graph or the reasoner. It is a draft for the practitioner, shown as such.
 - `reviews/` or `.env` is committed.
 
 ## Approaches
@@ -64,6 +65,15 @@ Before that, Knowledge shows each class's BFO parent from the bridge in `backend
 - "Under-used" resources come from `analysis.under_used` (the close_world step: eases at most one item).
 - The chain of a link is followed through `derivedFrom` down to the statements with a quote. Each gives `quote_fr`, `status`, `statedBy`, `source`, `verified`. The rule gives its id and its sentence from `knowledge.SENTENCES`.
 - A work note: `{"loop": [items], "text": str, "status": "idea" | "trying" | "set aside", "date": str}`, keyed by the loop's item ids. Stored in `reviews/<pid>_plan.json`, written the same safe way as `review.save`. A note whose loop no longer exists stays in the file and is listed as "loop no longer in the graph".
+
+### P2: points to work on (amendment)
+
+- `prompts.p2(cartography)`, built like P3: the cartography first, then `prompts/p2_points.md` word for word, then the English line.
+- The pipeline asks it after P1 and after each P4, through `run.ask`, with the same cache as P3. `make precompute` fills it; `make samples` writes a sample answer per version for offline runs.
+- The answer is saved in the snapshot as `points`. Nothing is extracted from it.
+- Treatments shows it first, with its badge (live, cached, sample) and "Draft: practitioner review required".
+- Each point is split from the text by its bullets and headings. An item whose label appears in the point as whole words (case and accents ignored) is anchored: its axis, its strongest status, the loops it is on, the resources that ease it, and the quotes behind its class.
+- A version saved before P2 existed has no `points`; the page asks for `make precompute`.
 
 ### Dashboard (step 3)
 
@@ -98,6 +108,7 @@ Layout, wording outside the footer, endpoint field names.
 
 ## Known limits
 
+- P2 anchors are lexical: a point that paraphrases an item ("sleeping badly" for Poor sleep) is not anchored.
 - One participant. The figures are on sample answers, so they describe the method, not Claude.
 - Resources are linked only through `eases` and the rules. A resource the participant uses without an `eases` statement does not show.
 - Explainability compares the raw and the reviewed graph. It does not tell whether an unreviewed statement is right.

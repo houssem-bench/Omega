@@ -120,6 +120,9 @@ class Run:
         return a
 
 
+P2 = "P2 points to work on"  # a host prompt: the practitioner reviews its answer, nothing is built from it
+
+
 def sources_for(pid: str) -> tuple[str, dict[str, str]]:
     base = folder(pid)
     questionnaire = parser.as_text(parser.parse_pdf(base / "questionnaire.pdf"))
@@ -129,25 +132,28 @@ def sources_for(pid: str) -> tuple[str, dict[str, str]]:
 def run_initial(pid: str, run: Run) -> dict:
     questionnaire, src = run.local("PDF parse", lambda: sources_for(pid))
     carto = run.ask("P1 cartography", prompts.p1(questionnaire, src["notes_intake"]))
+    points = run.ask(P2, prompts.p2(carto))
     data = run.ask_json("Pass 2 extraction", prompts.pass2_initial(carto, src), prompts.EXTRACTION_SCHEMA, Extraction)
     graph = st.start(data, src, profile(pid)["dates"]["initial"])
     analysis = run.reason(graph, pid, new_sqlite(pid, "initial"))
     participant = run.ask("P3 participant version", prompts.p3(carto))
     return {"session": "initial", "graph": graph, "analysis": analysis, "cartography": carto,
-            "participant_version": participant, "reading": None, "diff": None, "sources": src, "trace": run.trace}
+            "participant_version": participant, "points": points, "reading": None, "diff": None, "sources": src,
+            "trace": run.trace}
 
 
 def run_session(pid: str, prev: dict, session: str, notes: str, run: Run, keep: bool = True) -> dict:
     reading = run.ask("P5 session reading", prompts.p5(prev["cartography"], notes))
     carto = run.ask("P4 cartography update", prompts.p4(prev["cartography"], notes))
+    points = run.ask(P2, prompts.p2(carto))
     data = run.ask_json("Pass 2 update", prompts.pass2_update(prev["graph"], session, reading, carto, notes),
                      prompts.UPDATE_SCHEMA, Update)
     src = {**prev["sources"], session: notes}
     graph = st.update(prev["graph"], data, session, src, profile(pid)["dates"][session])
     analysis = run.reason(graph, pid, new_sqlite(pid, session) if keep else None)
     return {"session": session, "graph": graph, "analysis": analysis, "cartography": carto,
-            "participant_version": prev["participant_version"], "reading": reading, "diff": compare(prev, graph, analysis),
-            "sources": src, "trace": run.trace}
+            "participant_version": prev["participant_version"], "points": points, "reading": reading,
+            "diff": compare(prev, graph, analysis), "sources": src, "trace": run.trace}
 
 
 def compare(prev: dict, graph: dict, analysis: dict) -> dict:

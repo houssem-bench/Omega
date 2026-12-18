@@ -1,0 +1,8 @@
+{
+ "name": "P2",
+ "origin": "sample",
+ "model": "none (sample)",
+ "text": "> SAMPLE TEXT, written by hand for testing. Not produced by Claude.\n\n## Deep knots\n- Fear of abandonment, dated by her to her parents' separation. *(clinical hypothesis)*\n- Keeping watch, still active at night.\n\n## Central wounds\n- Shame behind the guilt, newly named.\n\n## Defences that have become costly\n- Repeated checking, which also feeds shame.\n\n## Symptoms that keep the problem going\n- Poor sleep, fatigue and anxiety form a loop with repeated checking.\n\n## Relational difficulties\n- Blamed at work, felt as proof of failing everyone.\n\n## Blocks to change\n- Guilt when resting, even on the two mornings Partner Julien takes.",
+ "ms": 0,
+ "prompt": "<cartographie>\n> SAMPLE TEXT, written by hand for testing. Not produced by Claude.\n\n## III. Confirmed\nThe poor sleep, fatigue, anxiety and checking loop.\n\n## V. New\nFear of abandonment, dated by her to her parents' separation, feeds the anxiety that keeps her awake. Shame appears behind guilt. *(hypothesis)*\n\n## X. Resources\nJulien takes two mornings a week and nothing collapses.\n\n## XI. Core\nRefined, not replaced.\n</cartographie>\n\nÀ partir de la cartographie, dresse maintenant la liste complète de tous les points problématiques à travailler.\nJe ne veux pas des catégories vagues. Je veux :\nles nœuds profonds,\nles blessures centrales,\nles mécanismes de défense devenus coûteux,\nles symptômes de maintien,\nles conflits identitaires,\nles difficultés relationnelles,\nles enjeux corporels,\nles points de blocage dans la transformation.\nPrésente-les de manière claire, précise et hiérarchisée si possible.\n\nRédige l'intégralité de ta réponse en anglais."
+}

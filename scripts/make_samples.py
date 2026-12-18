@@ -45,6 +45,7 @@ def main() -> None:
     q, src = pipeline.sources_for(pipeline.PARTICIPANT)
     dates = pipeline.profile(pipeline.PARTICIPANT)["dates"]
     carto = put("P1", prompts.p1(q, src["notes_intake"]), NOTE + d["p1"])
+    put("P2", prompts.p2(carto), NOTE + d["p2"])
     x = dict(central_core=d["core"], symptom_onset=d["onset"], entities=entities(d["entities"]), statements=statements(d["statements"]))
     text = put("Pass 2", prompts.pass2_initial(carto, src), json.dumps(x, ensure_ascii=False), prompts.EXTRACTION_SCHEMA, prompts.PASS2_VERSION)
     graph = st.start(json.loads(text), src, dates["initial"])
@@ -55,6 +56,7 @@ def main() -> None:
         notes = pipeline.read(pipeline.folder(pipeline.PARTICIPANT) / f"{session}.md")
         reading = put("P5", prompts.p5(carto, notes), NOTE + d["p5"])
         new = put("P4", prompts.p4(carto, notes), NOTE + d["p4"])
+        put("P2", prompts.p2(new), NOTE + d["p2"])
         u = dict(central_core=d["core"], entities=entities(d["entities"]), statements=statements(d["statements"]), withdrawals=[])
         text = put("Pass 2", prompts.pass2_update(graph, session, reading, new, notes), json.dumps(u, ensure_ascii=False),
                    prompts.UPDATE_SCHEMA, prompts.PASS2_VERSION)

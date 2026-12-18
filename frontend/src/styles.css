@@ -240,3 +240,9 @@ td, th { padding: 4px 6px 4px 0; border-bottom: 1px solid var(--line); }
 .results-table small { display: inline; }
 .results-table tr.idle td { color: var(--mute); }
 .results-table tr.sum td { font-weight: 700; border-top: 2px solid var(--line); }
+.points ul { margin: 4px 0 8px; padding-left: 18px; }
+.points li { margin: 4px 0; line-height: 1.5; }
+.points .tag { display: inline-block; margin: 0 0 6px; }
+.anchor { margin-left: 6px; }
+.anchor .chip { font-size: 11px; padding: 0 8px; }
+.anchor .proof { display: block; margin: 4px 0; }
