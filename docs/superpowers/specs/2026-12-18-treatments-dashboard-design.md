@@ -102,5 +102,6 @@ Layout, wording outside the footer, endpoint field names.
 - Resources are linked only through `eases` and the rules. A resource the participant uses without an `eases` statement does not show.
 - Explainability compares the raw and the reviewed graph. It does not tell whether an unreviewed statement is right.
 - Fuzzy matching is lexical: it finds "sommeil" for "troubles du sommeil", not a synonym it has never seen.
+- A mapped term stays in `reviews/`. The extraction prompts do not read it, so the next session does not learn it: changing a prompt would break the offline cache.
 - SocialContext, AgeBand, Period, Value and the axis classes are still left open in BFO.
 - No login, so notes and concept decisions are not signed.

@@ -1,4 +1,4 @@
-import type { Carto, DocDetail, DocSummary, Graph, Knowledge, ReviewSummary, Effect, Overview, Treatments, Person, PersonVersion, StreamEvent, Trace } from './types'
+import type { Carto, ConceptList, DocDetail, DocSummary, Graph, Knowledge, ReviewSummary, Effect, Overview, Treatments, Person, PersonVersion, StreamEvent, Trace } from './types'
 
 export type Review = {
   key: string; verdict: 'accept' | 'reject' | 'correct' | 'undo'; reason?: string
@@ -56,6 +56,14 @@ export const api = {
   exportUrl: `${BASE}/${PID}/reviews/export`,
   treatments: () => get<Treatments>(`/${PID}/treatments`),
   dashboard: () => get<Overview>(`/${PID}/dashboard`),
+  concepts: () => get<ConceptList>(`/${PID}/concepts`),
+  proposeConcept: (body: { term: string; quote: string; document: string }) => send(`/${PID}/concepts`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+  }).then((r) => r.json() as Promise<ConceptList>),
+  decideConcept: (id: string, verdict: string, target: string | null) => send(`/${PID}/concepts/${id}`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ verdict, target }),
+  }).then((r) => r.json() as Promise<ConceptList>),
+  conceptsExportUrl: `${BASE}/${PID}/concepts/export`,
   note: (body: { loop: string[]; text: string; status: string }) => send(`/${PID}/treatments/notes`, {
     method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
   }).then((r) => r.json() as Promise<Treatments>),

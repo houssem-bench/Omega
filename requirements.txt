@@ -16,3 +16,4 @@ python-docx==1.2.0
 pyshacl==0.40.2
 rdflib==7.6.0
 PyYAML==6.0.4
+rapidfuzz==4.0.1

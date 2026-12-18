@@ -143,3 +143,10 @@ export type Overview = {
   }
   concepts: Record<'pending' | 'map' | 'child' | 'reject', number>
 }
+
+export type Candidate = { id: string; label: string; source: string; score: number }
+export type NewConcept = {
+  id: string; term: string; quote: string; document: string; candidates: Candidate[]
+  verdict: 'pending' | 'map' | 'child' | 'reject'; target: string | null; date: string
+}
+export type ConceptList = { concepts: NewConcept[]; counts: Overview['concepts'] }

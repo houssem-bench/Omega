@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { api } from '../api'
 import { Overview, RuleRow, STATUS_NAME } from '../types'
+import Concepts from './Concepts'
 
 const pct = (x: number | null) => (x === null ? '-' : `${Math.round(100 * x)}%`)
 
@@ -19,7 +20,7 @@ export default function Dashboard() {
         <ParticipantCard d={d} />
         <ReviewCard d={d} />
         <OntologyCard d={d} />
-        <ConceptsCard d={d} />
+        <Concepts />
         <ExplainCard d={d} />
       </div>
     </div>
@@ -86,21 +87,6 @@ function OntologyCard({ d }: { d: Overview }) {
       <p className="mini">Left open: {o.left_open.join(', ')}.</p>
       <p className="mini">BFO forbids {o.forbidden_pairs} cross-axis pairs on one item.</p>
       {o.conflicts.map((c) => <p className="no" key={c.item + c.pair.join()}>{c.label}: {c.pair.join(' + ')}</p>)}
-    </section>
-  )
-}
-
-function ConceptsCard({ d }: { d: Overview }) {
-  const c = d.concepts
-  return (
-    <section className="card pad">
-      <h3>New concepts</h3>
-      <div className="figures">
-        <Figure n={c.pending} label="waiting" />
-        <Figure n={c.map} label="mapped" />
-        <Figure n={c.child} label="proposed as a child" />
-        <Figure n={c.reject} label="rejected" />
-      </div>
     </section>
   )
 }
