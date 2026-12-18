@@ -1,6 +1,8 @@
 from fastapi.testclient import TestClient
 
-from backend import pipeline, review, treatments
+import pytest
+
+from backend import config, pipeline, plan, review, treatments
 from backend.main import app
 
 BASE = "/participants/participant_01"
@@ -46,3 +48,26 @@ def test_a_rejection_in_documents_reaches_treatments(demo):
     for k in keys:
         review.decide(pid, k, "undo")
     assert "checking>poor_sleep" in loops_by_id(treatments.for_participant(pid))
+
+
+def test_a_work_note_is_kept_apart_from_the_graph(demo):
+    pid = pipeline.PARTICIPANT
+    client = TestClient(app)
+    before = review.effective(pid, pipeline.available(pid)[-1])["analysis"]
+    r = client.put(f"{BASE}/treatments/notes", json={"loop": ["checking", "poor_sleep"], "text": " Sleep diary ", "status": "trying"})
+    note = loops_by_id(r.json())["checking>poor_sleep"]["note"]
+    assert (note["text"], note["status"]) == ("Sleep diary", "trying")
+    assert review.effective(pid, pipeline.available(pid)[-1])["analysis"] == before and review.load(pid) == {}
+    assert client.put(f"{BASE}/treatments/notes", json={"loop": ["checking"], "status": "best"}).status_code == 400
+    plan.note(pid, ["gone", "loop"], "old idea", "idea")
+    out = client.get(f"{BASE}/treatments").json()
+    assert [o["loop"] for o in out["orphans"]] == [["gone", "loop"]]
+    client.put(f"{BASE}/treatments/notes", json={"loop": ["checking", "poor_sleep"], "text": ""})
+    assert list(plan.load(pid)) == ["gone>loop"]
+
+
+def test_damaged_notes_are_reported():
+    config.REVIEWS.mkdir(parents=True)
+    (config.REVIEWS / "participant_01_plan.json").write_text("[", encoding="utf-8")
+    with pytest.raises(pipeline.PipelineError):
+        plan.load("participant_01")

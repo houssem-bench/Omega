@@ -10,7 +10,7 @@ from fastapi import FastAPI, File, HTTPException, UploadFile
 from fastapi.responses import JSONResponse, Response, StreamingResponse
 from pydantic import BaseModel
 
-from backend import config, documents, knowledge, pipeline, results, reason, review, treatments, view
+from backend import config, documents, knowledge, pipeline, plan, results, reason, review, treatments, view
 from backend.llm.client import LLMError
 from backend.onto.shared.values import STATUS_WEIGHT
 from backend.pipeline import PipelineError
@@ -162,7 +162,23 @@ def review_export(pid: str):
 
 @app.get("/participants/{pid}/treatments")
 def treatment_options(pid: str):
-    return treatments.describe(snap(pid, None))
+    return treatments.describe(snap(pid, None), plan.load(pid))
+
+
+class Note(BaseModel):
+    loop: list[str]
+    text: str = ""
+    status: str = "idea"
+
+
+@app.put("/participants/{pid}/treatments/notes")
+def work_note(pid: str, n: Note):
+    participant(pid)
+    try:
+        plan.note(pid, n.loop, n.text, n.status)
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+    return treatments.describe(snap(pid, None), plan.load(pid))
 
 
 class Fact(BaseModel):
