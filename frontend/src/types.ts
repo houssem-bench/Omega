@@ -109,3 +109,18 @@ export type Effect = {
   index: (number | null)[]; removed: { subject: string; predicate: string; object: string }[]
   loops_broken: string[][]; loops_formed: string[][]
 }
+
+export type Quote = {
+  id: string; subject: string; predicate: string; object: string; quote_fr: string; quote_en: string
+  status: string; statedBy: string; source: string; verified: boolean | null; inUse: boolean; review: string | null
+}
+export type Link = {
+  subject: string; subject_label: string; predicate: string; object: string; object_label: string
+  status: string; rule: string | null; sentence: string | null; quotes: Quote[]
+}
+export type TItem = { id: string; label: string; axes: string[]; colour: string | null }
+export type WorkNote = { loop: string[]; text: string; status: string; date: string }
+export type TLoop = {
+  id: string; items: TItem[]; why: Link[]; resources: (TItem & { links: Link[] })[]; roots: Link[]; note: WorkNote | null
+}
+export type Treatments = { session: string; loops: TLoop[]; under_used: TItem[]; orphans: WorkNote[]; sample: boolean }

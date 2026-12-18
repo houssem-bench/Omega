@@ -1,4 +1,4 @@
-import type { Carto, DocDetail, DocSummary, Graph, Knowledge, ReviewSummary, Effect, Person, PersonVersion, StreamEvent, Trace } from './types'
+import type { Carto, DocDetail, DocSummary, Graph, Knowledge, ReviewSummary, Effect, Treatments, Person, PersonVersion, StreamEvent, Trace } from './types'
 
 export type Review = {
   key: string; verdict: 'accept' | 'reject' | 'correct' | 'undo'; reason?: string
@@ -54,6 +54,10 @@ export const api = {
   }),
   results: () => get<ReviewSummary>(`/${PID}/reviews/summary`),
   exportUrl: `${BASE}/${PID}/reviews/export`,
+  treatments: () => get<Treatments>(`/${PID}/treatments`),
+  note: (body: { loop: string[]; text: string; status: string }) => send(`/${PID}/treatments/notes`, {
+    method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+  }).then((r) => r.json() as Promise<Treatments>),
   reset: () => send(`/${PID}/reset`, { method: 'POST' }),
   /** Sends a session note and reports each step as the server streams it. */
   async addSession(file: File, on: (e: StreamEvent) => void): Promise<string> {

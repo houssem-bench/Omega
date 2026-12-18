@@ -211,3 +211,19 @@ td, th { padding: 4px 6px 4px 0; border-bottom: 1px solid var(--line); }
 .results a.primary { display: inline-block; text-decoration: none; }
 .effect { margin-top: 6px; }
 .effect small { display: block; }
+
+/* Treatments */
+.treat { display: flex; flex-direction: column; gap: 10px; flex: 1; padding-bottom: 44px; }
+.treat-cols { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 10px; align-items: start; }
+.loops { display: flex; flex-direction: column; gap: 10px; }
+.treat-side { display: flex; flex-direction: column; gap: 10px; position: sticky; top: 0; }
+.cycle { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.cycle .arrow { color: var(--mute); margin: 0 4px; }
+.chip { display: inline-block; border: 2px solid var(--line); border-radius: 14px; padding: 2px 10px; margin: 2px 4px 2px 0; font-weight: 600; background: #fff; }
+.res { padding: 6px 0; border-bottom: 1px solid var(--line); }
+.why { margin-top: 4px; }
+.proof { margin: 6px 0; padding: 8px 10px; background: #f7f5fd; border-radius: 9px; }
+.proof blockquote { margin: 6px 0 0; padding-left: 8px; border-left: 2px solid #d9d0f5; overflow-wrap: anywhere; }
+.proof em { color: var(--text); }
+.note textarea { width: 100%; border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; font: inherit; resize: vertical; }
+.advice { position: fixed; left: 178px; right: 0; bottom: 0; background: #fff1d6; color: #7a4a00; text-align: center; font-size: 12px; font-weight: 600; padding: 8px; z-index: 5; }
