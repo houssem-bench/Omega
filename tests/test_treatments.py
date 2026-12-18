@@ -31,6 +31,7 @@ def test_treatments_api_shows_loops_resources_and_reasons(demo):
     assert any(k["rule"] == "LO3" for k in links) and any(k["predicate"] == "eases" for k in links)
     every = links + [w for l in out["loops"] for w in l["why"] + l["roots"]]
     assert all(k["quotes"] and all(q["quote_fr"] for q in k["quotes"]) for k in every)
+    assert all(len({(q["source"], q["quote_fr"]) for q in k["quotes"]}) == len(k["quotes"]) for k in every)
     latest = pipeline.load(pipeline.PARTICIPANT, pipeline.available(pipeline.PARTICIPANT)[-1])
     assert [u["id"] for u in out["under_used"]] == latest["analysis"]["under_used"] and out["sample"] is True
 

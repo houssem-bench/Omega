@@ -40,7 +40,18 @@ def link(snap: dict, by_id: dict[str, dict], s: dict) -> dict:
     rule = s.get("rule")
     return {"subject": s["subject"], "subject_label": label(s["subject"]), "predicate": s["predicate"],
             "object": s["object"], "object_label": label(s["object"]), "status": s["status"], "rule": rule,
-            "sentence": knowledge.SENTENCES.get(rule) if rule else None, "quotes": chain(by_id, s)}
+            "sentence": knowledge.SENTENCES.get(rule) if rule else None, "quotes": _distinct(chain(by_id, s))}
+
+
+def _distinct(quotes: list[dict]) -> list[dict]:
+    """One line per passage: several statements often quote the same words."""
+    seen, out = set(), []
+    for q in quotes:
+        k = (q["source"], st.normalise(q["quote_fr"] or ""))
+        if k not in seen:
+            seen.add(k)
+            out.append(q)
+    return out
 
 
 def _item(state: dict, e: str) -> dict:
