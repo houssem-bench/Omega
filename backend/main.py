@@ -10,7 +10,7 @@ from fastapi import FastAPI, File, HTTPException, UploadFile
 from fastapi.responses import JSONResponse, Response, StreamingResponse
 from pydantic import BaseModel
 
-from backend import config, documents, knowledge, pipeline, results, reason, review, view
+from backend import config, documents, knowledge, pipeline, results, reason, review, treatments, view
 from backend.llm.client import LLMError
 from backend.onto.shared.values import STATUS_WEIGHT
 from backend.pipeline import PipelineError
@@ -158,6 +158,11 @@ def review_export(pid: str):
     participant(pid)
     return Response(results.export(pid), media_type="text/csv; charset=utf-8",
                     headers={"Content-Disposition": 'attachment; filename="reviews.csv"'})
+
+
+@app.get("/participants/{pid}/treatments")
+def treatment_options(pid: str):
+    return treatments.describe(snap(pid, None))
 
 
 class Fact(BaseModel):
