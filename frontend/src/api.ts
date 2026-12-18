@@ -1,4 +1,4 @@
-import type { Carto, DocDetail, DocSummary, Graph, Knowledge, ReviewSummary, Effect, Treatments, Person, PersonVersion, StreamEvent, Trace } from './types'
+import type { Carto, DocDetail, DocSummary, Graph, Knowledge, ReviewSummary, Effect, Overview, Treatments, Person, PersonVersion, StreamEvent, Trace } from './types'
 
 export type Review = {
   key: string; verdict: 'accept' | 'reject' | 'correct' | 'undo'; reason?: string
@@ -55,6 +55,7 @@ export const api = {
   results: () => get<ReviewSummary>(`/${PID}/reviews/summary`),
   exportUrl: `${BASE}/${PID}/reviews/export`,
   treatments: () => get<Treatments>(`/${PID}/treatments`),
+  dashboard: () => get<Overview>(`/${PID}/dashboard`),
   note: (body: { loop: string[]; text: string; status: string }) => send(`/${PID}/treatments/notes`, {
     method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
   }).then((r) => r.json() as Promise<Treatments>),

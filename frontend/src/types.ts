@@ -124,3 +124,22 @@ export type TLoop = {
   id: string; items: TItem[]; why: Link[]; resources: (TItem & { links: Link[] })[]; roots: Link[]; note: WorkNote | null
 }
 export type Treatments = { session: string; loops: TLoop[]; under_used: TItem[]; orphans: WorkNote[]; sample: boolean }
+
+export type RuleRow = {
+  rule: string; kind: 'SWRL' | 'OWL'; family: string; sentence: string
+  made: number; kept: number; lose_support: number; fully_quoted: number
+}
+export type Overview = {
+  session: string; sample: boolean
+  participant: {
+    sessions: number; items: number; items_by_axis: Record<string, number>; loops: number; inferred: number
+    statements_by_status: Record<string, number>
+  }
+  review: ReviewSummary & { kept_when_read: { certainty: string; rate: number | null }[] }
+  explainability: { rules: RuleRow[]; total: Omit<RuleRow, 'rule' | 'kind' | 'family' | 'sentence'> }
+  ontology: {
+    mapped: number; classes: number; left_open: string[]; forbidden_pairs: number
+    conflicts: { item: string; label: string; pair: string[] }[]
+  }
+  concepts: Record<'pending' | 'map' | 'child' | 'reject', number>
+}

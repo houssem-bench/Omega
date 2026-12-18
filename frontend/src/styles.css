@@ -227,3 +227,16 @@ td, th { padding: 4px 6px 4px 0; border-bottom: 1px solid var(--line); }
 .proof em { color: var(--text); }
 .note textarea { width: 100%; border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; font: inherit; resize: vertical; }
 .advice { position: fixed; left: 178px; right: 0; bottom: 0; background: #fff1d6; color: #7a4a00; text-align: center; font-size: 12px; font-weight: 600; padding: 8px; z-index: 5; }
+
+/* Dashboard */
+.dash { display: flex; flex-direction: column; gap: 10px; flex: 1; }
+.dash-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; align-items: start; }
+.dash-grid .wide { grid-column: 1 / -1; }
+.figures { display: flex; flex-wrap: wrap; gap: 14px; margin-bottom: 4px; }
+.figure b { display: block; font-size: 22px; color: var(--deep); line-height: 1.1; }
+.small-table, .results-table { width: 100%; border-collapse: collapse; }
+.small-table td, .results-table th, .results-table td { padding: 5px 8px; border-bottom: 1px solid var(--line); text-align: right; }
+.small-table td:first-child, .results-table th:first-child, .results-table td:first-child { text-align: left; }
+.results-table small { display: inline; }
+.results-table tr.idle td { color: var(--mute); }
+.results-table tr.sum td { font-weight: 700; border-top: 2px solid var(--line); }
