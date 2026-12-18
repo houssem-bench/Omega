@@ -109,3 +109,48 @@ export type Effect = {
   index: (number | null)[]; removed: { subject: string; predicate: string; object: string }[]
   loops_broken: string[][]; loops_formed: string[][]
 }
+
+export type Quote = {
+  id: string; subject: string; predicate: string; object: string; quote_fr: string; quote_en: string
+  status: string; statedBy: string; source: string; verified: boolean | null; inUse: boolean; review: string | null
+}
+export type Link = {
+  subject: string; subject_label: string; predicate: string; object: string; object_label: string
+  status: string; rule: string | null; sentence: string | null; quotes: Quote[]
+}
+export type TItem = { id: string; label: string; axes: string[]; colour: string | null }
+export type WorkNote = { loop: string[]; text: string; status: string; date: string }
+export type TLoop = {
+  id: string; items: TItem[]; why: Link[]; resources: (TItem & { links: Link[] })[]; roots: Link[]; note: WorkNote | null
+}
+export type Anchor = TItem & { status: string | null; loops: string[]; resources: TItem[]; quotes: Quote[] }
+export type Points = { badge: string | null; draft: boolean; sections: { heading: string; points: { text: string; anchors: Anchor[] }[] }[] }
+export type Treatments = {
+  session: string; loops: TLoop[]; points: Points | null; under_used: TItem[]; orphans: WorkNote[]; sample: boolean
+}
+
+export type RuleRow = {
+  rule: string; kind: 'SWRL' | 'OWL'; family: string; sentence: string
+  made: number; kept: number; lose_support: number; fully_quoted: number
+}
+export type Overview = {
+  session: string; sample: boolean
+  participant: {
+    sessions: number; items: number; items_by_axis: Record<string, number>; loops: number; inferred: number
+    statements_by_status: Record<string, number>
+  }
+  review: ReviewSummary & { kept_when_read: { certainty: string; rate: number | null }[] }
+  explainability: { rules: RuleRow[]; total: Omit<RuleRow, 'rule' | 'kind' | 'family' | 'sentence'> }
+  ontology: {
+    mapped: number; classes: number; left_open: string[]; forbidden_pairs: number
+    conflicts: { item: string; label: string; pair: string[] }[]
+  }
+  concepts: Record<'pending' | 'map' | 'child' | 'reject', number>
+}
+
+export type Candidate = { id: string; label: string; source: string; score: number; via?: string }
+export type NewConcept = {
+  id: string; term: string; quote: string; document: string; candidates: Candidate[]
+  verdict: 'pending' | 'map' | 'child' | 'reject'; target: string | null; date: string
+}
+export type ConceptList = { concepts: NewConcept[]; counts: Overview['concepts'] }

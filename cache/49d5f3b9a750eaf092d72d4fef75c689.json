@@ -1,0 +1,8 @@
+{
+ "name": "P2",
+ "origin": "sample",
+ "model": "none (sample)",
+ "text": "> SAMPLE TEXT, written by hand for testing. Not produced by Claude.\n\n## Deep knots\n- Recognised anger toward both parents, now said aloud.\n\n## Defences that have become costly\n- Repeated checking is weaker but still there before meetings.\n\n## Symptoms that keep the problem going\n- Poor sleep before meetings.\n\n## Blocks to change\n- Guilt when resting, though the choir is active again.",
+ "ms": 0,
+ "prompt": "<cartographie>\n> SAMPLE TEXT, written by hand for testing. Not produced by Claude.\n\n## V. New\nRecognised anger toward both parents.\n\n## IX. Loops still active\nThe checking loop is weaker. Waking remains before meetings.\n\n## X. Resources\nThe choir is active again and followed by better sleep.\n\n## XI. Core\nPartly revised; the improvement is recent.\n</cartographie>\n\nÀ partir de la cartographie, dresse maintenant la liste complète de tous les points problématiques à travailler.\nJe ne veux pas des catégories vagues. Je veux :\nles nœuds profonds,\nles blessures centrales,\nles mécanismes de défense devenus coûteux,\nles symptômes de maintien,\nles conflits identitaires,\nles difficultés relationnelles,\nles enjeux corporels,\nles points de blocage dans la transformation.\nPrésente-les de manière claire, précise et hiérarchisée si possible.\n\nRédige l'intégralité de ta réponse en anglais."
+}

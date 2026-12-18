@@ -10,7 +10,7 @@ from fastapi import FastAPI, File, HTTPException, UploadFile
 from fastapi.responses import JSONResponse, Response, StreamingResponse
 from pydantic import BaseModel
 
-from backend import config, documents, knowledge, pipeline, results, reason, review, view
+from backend import concepts, config, dashboard, documents, knowledge, pipeline, plan, results, reason, review, treatments, view
 from backend.llm.client import LLMError
 from backend.onto.shared.values import STATUS_WEIGHT
 from backend.pipeline import PipelineError
@@ -158,6 +158,79 @@ def review_export(pid: str):
     participant(pid)
     return Response(results.export(pid), media_type="text/csv; charset=utf-8",
                     headers={"Content-Disposition": 'attachment; filename="reviews.csv"'})
+
+
+@app.get("/participants/{pid}/treatments")
+def treatment_options(pid: str):
+    return treatments.describe(snap(pid, None), plan.load(pid))
+
+
+@app.get("/participants/{pid}/dashboard")
+def overview(pid: str):
+    snap(pid, None)  # the same checks as the other pages
+    return dashboard.build(pid, concepts.counts(pid))
+
+
+class Concept(BaseModel):
+    term: str
+    quote: str
+    document: str
+
+
+class ConceptVerdict(BaseModel):
+    verdict: Literal["pending", "map", "child", "reject"]
+    target: str | None = None
+
+
+@app.get("/participants/{pid}/concepts")
+def concept_list(pid: str):
+    participant(pid)
+    return concepts.listing(pid)
+
+
+@app.post("/participants/{pid}/concepts")
+def concept_add(pid: str, c: Concept):
+    participant(pid)
+    try:
+        concepts.propose(pid, c.term, c.quote, c.document)
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+    return concepts.listing(pid)
+
+
+@app.get("/participants/{pid}/concepts/export")
+def concept_export(pid: str):
+    participant(pid)
+    return Response(concepts.export(pid), media_type="text/csv; charset=utf-8",
+                    headers={"Content-Disposition": 'attachment; filename="proposed-classes.csv"'})
+
+
+@app.post("/participants/{pid}/concepts/{cid}")
+def concept_decide(pid: str, cid: str, v: ConceptVerdict):
+    participant(pid)
+    try:
+        concepts.decide(pid, cid, v.verdict, v.target)
+    except KeyError:
+        raise HTTPException(404, "Unknown concept")
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+    return concepts.listing(pid)
+
+
+class Note(BaseModel):
+    loop: list[str]
+    text: str = ""
+    status: str = "idea"
+
+
+@app.put("/participants/{pid}/treatments/notes")
+def work_note(pid: str, n: Note):
+    participant(pid)
+    try:
+        plan.note(pid, n.loop, n.text, n.status)
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+    return treatments.describe(snap(pid, None), plan.load(pid))
 
 
 class Fact(BaseModel):

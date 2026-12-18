@@ -1,0 +1,72 @@
+<?xml version="1.0"?>
+<rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+         xmlns:xsd="http://www.w3.org/2001/XMLSchema#"
+         xmlns:rdfs="http://www.w3.org/2000/01/rdf-schema#"
+         xmlns:owl="http://www.w3.org/2002/07/owl#"
+         xml:base="http://example.org/project1984/bfo-bridge"
+         xmlns="http://example.org/project1984/bfo-bridge#">
+
+<owl:Ontology rdf:about="http://example.org/project1984/bfo-bridge"/>
+
+<rdf:Description rdf:about="http://example.org/project1984/shared#Participant">
+  <rdfs:subClassOf rdf:resource="http://purl.obolibrary.org/obo/BFO_0000030"/>
+</rdf:Description>
+
+<rdf:Description rdf:about="http://example.org/project1984/shared#Event">
+  <rdfs:subClassOf rdf:resource="http://purl.obolibrary.org/obo/BFO_0000015"/>
+</rdf:Description>
+
+<rdf:Description rdf:about="http://example.org/project1984/shared#Statement">
+  <rdfs:subClassOf rdf:resource="http://purl.obolibrary.org/obo/IAO_0000030"/>
+</rdf:Description>
+
+<rdf:Description rdf:about="http://example.org/project1984/shared#Session">
+  <rdfs:subClassOf rdf:resource="http://purl.obolibrary.org/obo/BFO_0000015"/>
+</rdf:Description>
+
+<rdf:Description rdf:about="http://example.org/project1984/shared#SourceDocument">
+  <rdfs:subClassOf rdf:resource="http://purl.obolibrary.org/obo/IAO_0000310"/>
+</rdf:Description>
+
+<rdf:Description rdf:about="http://example.org/project1984/shared#SocialImpact">
+  <rdfs:subClassOf rdf:resource="http://purl.obolibrary.org/obo/BFO_0000015"/>
+</rdf:Description>
+
+<rdf:Description rdf:about="http://example.org/project1984/shared#Relationship">
+  <rdfs:subClassOf rdf:resource="http://purl.obolibrary.org/obo/BFO_0000145"/>
+</rdf:Description>
+
+<rdf:Description rdf:about="http://example.org/project1984/shared#Feeling">
+  <rdfs:subClassOf rdf:resource="http://purl.obolibrary.org/obo/MFOEM_000006"/>
+</rdf:Description>
+
+<rdf:Description rdf:about="http://example.org/project1984/shared#Thought">
+  <rdfs:subClassOf rdf:resource="http://purl.obolibrary.org/obo/MF_0000020"/>
+</rdf:Description>
+
+<rdf:Description rdf:about="http://example.org/project1984/shared#Belief">
+  <rdfs:subClassOf rdf:resource="http://purl.obolibrary.org/obo/BFO_0000016"/>
+</rdf:Description>
+
+<rdf:Description rdf:about="http://example.org/project1984/shared#CopingStrategy">
+  <rdfs:subClassOf rdf:resource="http://purl.obolibrary.org/obo/BFO_0000016"/>
+</rdf:Description>
+
+<rdf:Description rdf:about="http://example.org/project1984/shared#BodyState">
+  <rdfs:subClassOf rdf:resource="http://purl.obolibrary.org/obo/BFO_0000019"/>
+</rdf:Description>
+
+<rdf:Description rdf:about="http://example.org/project1984/shared#BodySymptom">
+  <rdfs:subClassOf rdf:resource="http://purl.obolibrary.org/obo/OGMS_0000020"/>
+</rdf:Description>
+
+<rdf:Description rdf:about="http://example.org/project1984/shared#MedicalCondition">
+  <rdfs:subClassOf rdf:resource="http://purl.obolibrary.org/obo/OGMS_0000031"/>
+</rdf:Description>
+
+<rdf:Description rdf:about="http://example.org/project1984/shared#HealthBehaviour">
+  <rdfs:subClassOf rdf:resource="http://purl.obolibrary.org/obo/BFO_0000015"/>
+</rdf:Description>
+
+
+</rdf:RDF>

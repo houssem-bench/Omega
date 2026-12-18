@@ -35,6 +35,11 @@ def p1(questionnaire: str, notes: str) -> str:
     return f"{text[:at]}{material}\n\n{ENGLISH}"
 
 
+def p2(cartography: str) -> str:
+    # Like P3: no placeholder, so the map it refers to comes first.
+    return f"<cartographie>\n{cartography}\n</cartographie>\n\n{host('p2_points')}\n\n{ENGLISH}"
+
+
 def p3(cartography: str) -> str:
     # P3 has no placeholder, so the map it refers to comes first.
     return f"<cartographie>\n{cartography}\n</cartographie>\n\n{host('p3_participant')}\n\n{ENGLISH}"
