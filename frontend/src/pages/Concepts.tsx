@@ -74,8 +74,9 @@ function Row({ x, busy, decide }: { x: NewConcept; busy: boolean; decide: (v: st
   return (
     <div className="entry">
       <b>{x.term}</b> <small>« {x.quote} »</small>
+      {x.candidates.length === 0 && <small>No known term shares a word with it.</small>}
       <div className="form">
-        <select value={target} aria-label="Closest known term" onChange={(e) => setTarget(e.target.value)}>
+        <select value={target} aria-label="Closest known term" hidden={x.candidates.length === 0} onChange={(e) => setTarget(e.target.value)}>
           {x.candidates.map((k) => <option key={k.id} value={k.id}>{k.label} ({k.source}, {k.score}{k.via ? `, via ${k.via}` : ''})</option>)}
         </select>
       </div>

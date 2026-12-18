@@ -21,7 +21,7 @@ def test_candidates_match_by_spelling_in_several_languages():
     assert concepts.candidates("sleep problems")[0]["id"] == "BodyState"
     found = concepts.candidates("panique")
     assert found[0]["id"] == "MFOEM_000164" and found[0]["score"] == 100
-    assert len({c["id"] for c in found}) == len(found) == 3
+    assert 1 <= len({c["id"] for c in found}) == len(found) <= concepts.SHOWN
 
 
 def test_queue_map_child_reject_and_export(demo):
@@ -65,3 +65,11 @@ def test_lexicon_stays_small_and_names_real_classes():
     assert 0 < len(lex["terms"]) <= concepts.MAX_TERMS
     assert set(lex["classes"]) <= set(concepts.sh.CLASSES)
     assert all(set(words) <= set(concepts.VALUES[p]) for p, words in lex["values"].items())
+
+
+def test_a_word_hidden_inside_another_is_not_a_candidate():
+    for term in ("dangereux", "dangerous"):
+        found = concepts.candidates(term)
+        assert all("anger" not in concepts.fold(c["label"]).split() for c in found), found
+        assert "MFOEM_000009" not in {c["id"] for c in found}  # anger
+    assert concepts.candidates("dangerous")[0]["label"].endswith("dangerous")  # shares the whole word

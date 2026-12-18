@@ -13,7 +13,7 @@ from pathlib import Path
 
 import rdflib
 import yaml
-from rapidfuzz import fuzz, process, utils
+from rapidfuzz import fuzz, utils
 from rdflib.namespace import RDFS
 
 from backend import config, pipeline
@@ -26,6 +26,7 @@ from backend.results import _cell
 VERDICTS = ("pending", "map", "child", "reject")
 MAX_TERM = 100
 SHOWN = 3
+MIN_WORD = 3
 
 
 LEXICON = Path(__file__).with_name("concepts_lexicon.yaml")
@@ -88,18 +89,27 @@ def _queries(term: str) -> dict[str, str | None]:
     return out
 
 
+def _shares_a_word(query: str, text: str) -> bool:
+    """True if a whole word of the query (accents and case ignored) is a whole word of the text.
+    So 'anger' never matches inside 'dangerous'. Words under MIN_WORD letters ('du', 'de') do not count."""
+    return any(re.search(rf"\b{re.escape(w)}\b", text) for w in query.split() if len(w) >= MIN_WORD)
+
+
 def candidates(term: str) -> list[dict]:
     known = labels()
-    texts = [k["text"] for k in known]
+    texts = [fold(k["text"]) for k in known]
     best: dict[str, dict] = {}
     for query, via in _queries(term).items():
-        for _, score, i in process.extract(query, texts, scorer=fuzz.WRatio, processor=fold, limit=SHOWN * 5):
-            k = known[i]
+        q = fold(query)
+        for i, text in enumerate(texts):
+            if not _shares_a_word(q, text):
+                continue
+            score, k = fuzz.token_set_ratio(q, text), known[i]
             if k["id"] not in best or score > best[k["id"]]["score"]:  # a term in three languages is still one candidate
                 label = k["label"] if k["source"] != "schema" or k["lang"] == "en" else f"{k['id']} ({k['text'].split(',')[0]})"
                 best[k["id"]] = {"id": k["id"], "label": label, "source": k["source"], "score": round(score),
                                  **({"via": f"{via} = {query}"} if via else {})}
-    return sorted(best.values(), key=lambda c: -c["score"])[:SHOWN]
+    return sorted(best.values(), key=lambda c: (-c["score"], c["id"]))[:SHOWN]
 
 
 # --- Saved queue -------------------------------------------------------------
