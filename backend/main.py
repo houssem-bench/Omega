@@ -10,7 +10,7 @@ from fastapi import FastAPI, File, HTTPException, UploadFile
 from fastapi.responses import JSONResponse, Response, StreamingResponse
 from pydantic import BaseModel
 
-from backend import config, documents, knowledge, pipeline, plan, results, reason, review, treatments, view
+from backend import config, dashboard, documents, knowledge, pipeline, plan, results, reason, review, treatments, view
 from backend.llm.client import LLMError
 from backend.onto.shared.values import STATUS_WEIGHT
 from backend.pipeline import PipelineError
@@ -163,6 +163,12 @@ def review_export(pid: str):
 @app.get("/participants/{pid}/treatments")
 def treatment_options(pid: str):
     return treatments.describe(snap(pid, None), plan.load(pid))
+
+
+@app.get("/participants/{pid}/dashboard")
+def overview(pid: str):
+    snap(pid, None)  # the same checks as the other pages
+    return dashboard.build(pid)
 
 
 class Note(BaseModel):

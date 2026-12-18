@@ -70,7 +70,7 @@ Before that, Knowledge shows each class's BFO parent from the bridge in `backend
 `backend/dashboard.py`, `GET /participants/{pid}/dashboard`.
 
 1. **Participant**: sessions, items per axis, loops, in-use statements per status (reasoner statements apart).
-2. **Review**: `results.summary(pid)` as it is. "Kept when read" per certainty = (accepted + bulk) / (accepted + bulk + rejected + corrected), or "—" when nothing was read.
+2. **Review**: `results.summary(pid)` as it is. "Kept when read" per certainty, as the Results table defines it: accepted / (accepted + rejected + corrected), bulk accepts left out; "—" when nothing was read.
 3. **Explainability**: analyse the raw latest snapshot and the effective one. For each rule: inferences in the raw graph; those absent from the effective graph or whose chain contains a rejected or corrected statement ("lose a support"); those whose whole chain ends on statements with `verified` true and in use ("fully quoted").
 4. **Ontology**: mapped classes / all classes from `MAPPING`. The 21 forbidden pairs from `multi_axis_conflicts()` are computed once per process (HermiT, a few seconds) and matched against each item's classes. Expected: 0.
 5. **New concepts**: pending, mapped, proposed as child, rejected.
